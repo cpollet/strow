@@ -1,0 +1,51 @@
+use crate::domain::{Package, Source, Target};
+use clap::{Parser, Subcommand};
+
+pub fn parse_args() -> CliArgs {
+    CliArgs::parse()
+}
+
+#[derive(Debug, Parser)]
+#[command(version, about, long_about = None)]
+pub struct CliArgs {
+    #[clap(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Debug, Clone, Subcommand)]
+pub enum Commands {
+    /// List packages
+    List(List),
+    /// Install packages
+    Install(Install),
+    /// Uninstall packages
+    Uninstall(Uninstall),
+}
+
+#[derive(Debug, Clone, Parser)]
+pub struct List {
+    #[clap(short, long)]
+    pub source: Source,
+}
+
+#[derive(Debug, Clone, Parser)]
+pub struct Install {
+    #[clap(short, long)]
+    pub source: Source,
+
+    #[clap(short, long)]
+    pub target: Target,
+
+    pub packages: Vec<Package>,
+}
+
+#[derive(Debug, Clone, Parser)]
+pub struct Uninstall {
+    #[clap(short, long)]
+    pub source: Source,
+
+    #[clap(short, long)]
+    pub target: Target,
+
+    pub packages: Vec<Package>,
+}
