@@ -13,15 +13,17 @@ impl List {
         for entry in fs::read_dir(&source)? {
             match entry {
                 Ok(entry) => {
-                    writeln!(
-                        env.stdout,
-                        "{}",
-                        entry
-                            .path()
-                            .file_name()
-                            .expect("the path is a directory")
-                            .display()
-                    )?;
+                    if entry.file_type()?.is_dir() {
+                        writeln!(
+                            env.stdout,
+                            "{}",
+                            entry
+                                .path()
+                                .file_name()
+                                .expect("the path is a directory")
+                                .display()
+                        )?;
+                    }
                 }
                 Err(e) => {
                     writeln!(env.stderr, "Error while reading directory: {e}")?;
