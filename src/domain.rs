@@ -4,28 +4,28 @@ use clap::Parser;
 use std::fmt::{Display, Formatter};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Parser)]
+pub trait ResolveDir {
+    fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf>;
+}
+
+#[derive(Debug, Clone, Default, Parser)]
 pub struct Source {
-    source: Option<PathBuf>,
+    source: PathBuf,
 }
 
 impl<P: AsRef<Path>> From<P> for Source {
     fn from(value: P) -> Self {
         Self {
-            source: Some(value.as_ref().into()),
+            source: value.as_ref().into(),
         }
     }
 }
 
-impl Source {
-    pub fn none() -> Self {
-        Self { source: None }
-    }
-
-    pub fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf> {
-        // we use the explicit source
-        self.source
-            .as_ref()
+impl ResolveDir for Option<&Source> {
+    fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf> {
+        self
+            // we use the explicit target
+            .map(|s| &s.source)
             // if not set, we use STROW_HOME
             .or(env.strow_home.as_ref())
             // if not set, we use the current working dir
@@ -42,26 +42,22 @@ impl Source {
 
 #[derive(Debug, Clone, Parser)]
 pub struct Target {
-    target: Option<PathBuf>,
+    target: PathBuf,
 }
 
 impl<P: AsRef<Path>> From<P> for Target {
     fn from(value: P) -> Self {
         Self {
-            target: Some(value.as_ref().into()),
+            target: value.as_ref().into(),
         }
     }
 }
 
-impl Target {
-    pub fn none() -> Self {
-        Self { target: None }
-    }
-
-    pub fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf> {
-        // we use the explicit target
-        self.target
-            .as_ref()
+impl ResolveDir for Option<&Target> {
+    fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf> {
+        self
+            // we use the explicit target
+            .map(|t| &t.target)
             // if not set, we use HOME
             .or(env.home.as_ref())
             .map_or_else(
@@ -127,23 +123,24 @@ mod tests {
         #[test]
         fn test_from_str() {
             let source = Source::from("foo");
-            assert_eq!(source.source, Some(PathBuf::from("foo")));
+            assert_eq!(source.source, PathBuf::from("foo"));
         }
 
         #[test]
         fn test_some_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
-            let source = Source::from(tmpdir.path().to_str().unwrap());
-            let resolved_dir = source.resolve_dir(&Env::empty()).unwrap();
+            let source = Some(Source::from(tmpdir.path().to_str().unwrap()));
+            let resolved_dir = source.as_ref().resolve_dir(&Env::empty()).unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
 
         #[test]
         fn test_none_strow_home_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
-            let source = Source::none();
+            let source: Option<Source> = None;
 
             let resolved_dir = source
+                .as_ref()
                 .resolve_dir(&Env::from_str(
                     None,
                     Some(tmpdir.path().to_str().unwrap()),
@@ -156,9 +153,10 @@ mod tests {
         #[test]
         fn test_none_cwd_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
-            let source = Source::none();
+            let source: Option<Source> = None;
 
             let resolved_dir = source
+                .as_ref()
                 .resolve_dir(&Env::from_str(
                     Some(tmpdir.path().to_str().unwrap()),
                     None,
@@ -170,8 +168,8 @@ mod tests {
 
         #[test]
         fn test_resolve_dir_failure() {
-            let source = Source::none();
-            let resolved_dir = source.resolve_dir(&Env::empty());
+            let source: Option<Source> = None;
+            let resolved_dir = source.as_ref().resolve_dir(&Env::empty());
             assert!(resolved_dir.is_err());
         }
     }
@@ -183,23 +181,24 @@ mod tests {
         #[test]
         fn test_from_str() {
             let target = Target::from("foo");
-            assert_eq!(target.target, Some(PathBuf::from("foo")));
+            assert_eq!(target.target, PathBuf::from("foo"));
         }
 
         #[test]
         fn test_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
-            let target = Target::from(tmpdir.path().to_str().unwrap());
-            let resolved_dir = target.resolve_dir(&Env::empty()).unwrap();
+            let target = Some(Target::from(tmpdir.path().to_str().unwrap()));
+            let resolved_dir = target.as_ref().resolve_dir(&Env::empty()).unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
 
         #[test]
         fn test_none_home_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
-            let target = Target::none();
+            let target: Option<Target> = None;
 
             let resolved_dir = target
+                .as_ref()
                 .resolve_dir(&Env::from_str(
                     None,
                     None,
@@ -211,8 +210,8 @@ mod tests {
 
         #[test]
         fn test_resolve_dir_failure() {
-            let target = Target::none();
-            let resolved_dir = target.resolve_dir(&Env::empty());
+            let target: Option<Target> = None;
+            let resolved_dir = target.as_ref().resolve_dir(&Env::empty());
             assert!(resolved_dir.is_err());
         }
     }

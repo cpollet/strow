@@ -1,6 +1,6 @@
 use crate::Env;
 use crate::cli::Uninstall;
-use crate::domain::resolve_packages;
+use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
 use std::fmt::Debug;
 use std::path::{Path, PathBuf};
@@ -12,8 +12,8 @@ impl Uninstall {
         O: io::Write,
         E: io::Write,
     {
-        let source = self.source.resolve_dir(env)?;
-        let target = self.target.resolve_dir(env)?;
+        let source = self.source.as_ref().resolve_dir(env)?;
+        let target = self.target.as_ref().resolve_dir(env)?;
 
         for package in resolve_packages(&self.packages, &source)? {
             writeln!(
@@ -110,8 +110,8 @@ mod test {
         let target = Target::from(targetdir);
 
         Install {
-            source,
-            target,
+            source: Some(source),
+            target: Some(target),
             packages: vec![package.into()],
         }
         .execute(&mut Env::empty())
@@ -127,8 +127,8 @@ mod test {
         let target = Target::from(&root.target);
 
         Uninstall {
-            source,
-            target,
+            source: Some(source),
+            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut Env::empty())
@@ -146,8 +146,8 @@ mod test {
         let target = Target::from(&root.target);
 
         Uninstall {
-            source,
-            target,
+            source: Some(source),
+            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut Env::empty())
@@ -166,8 +166,8 @@ mod test {
         let target = Target::from(&root.target);
 
         Uninstall {
-            source,
-            target,
+            source: Some(source),
+            target: Some(target),
             packages: vec!["package1".into()],
         }
         .execute(&mut Env::empty())
@@ -192,8 +192,8 @@ mod test {
 
         let mut env = Env::empty();
         Uninstall {
-            source,
-            target,
+            source: Some(source),
+            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env)

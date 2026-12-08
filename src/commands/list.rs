@@ -1,5 +1,6 @@
 use crate::Env;
 use crate::cli::List;
+use crate::domain::ResolveDir;
 use std::{fs, io};
 
 impl List {
@@ -8,7 +9,7 @@ impl List {
         O: io::Write,
         E: io::Write,
     {
-        let source = self.source.resolve_dir(env)?;
+        let source = self.source.as_ref().resolve_dir(env)?;
 
         for entry in fs::read_dir(&source)? {
             match entry {
@@ -51,7 +52,11 @@ mod tests {
         let source = Source::from(tmpdir.path().to_str().unwrap());
 
         let mut env = Env::empty();
-        List { source }.execute(&mut env).unwrap();
+        List {
+            source: Some(source),
+        }
+        .execute(&mut env)
+        .unwrap();
 
         assert_eq!(str::from_utf8(&env.stdout).unwrap(), "package\n");
     }

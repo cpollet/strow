@@ -1,5 +1,6 @@
 use crate::domain::{Package, Source, Target};
 use clap::{Parser, Subcommand};
+use std::path::PathBuf;
 
 pub fn parse_args() -> CliArgs {
     CliArgs::parse()
@@ -25,16 +26,16 @@ pub enum Commands {
 #[derive(Debug, Clone, Parser)]
 pub struct List {
     #[clap(short, long)]
-    pub source: Source,
+    pub source: Option<Source>,
 }
 
 #[derive(Debug, Clone, Parser)]
 pub struct Install {
     #[clap(short, long)]
-    pub source: Source,
+    pub source: Option<Source>,
 
     #[clap(short, long)]
-    pub target: Target,
+    pub target: Option<Target>,
 
     pub packages: Vec<Package>,
 }
