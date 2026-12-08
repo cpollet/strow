@@ -9,10 +9,10 @@ pub struct Source {
     source: Option<PathBuf>,
 }
 
-impl From<&str> for Source {
-    fn from(value: &str) -> Self {
+impl<P: AsRef<Path>> From<P> for Source {
+    fn from(value: P) -> Self {
         Self {
-            source: Some(PathBuf::from(value)),
+            source: Some(value.as_ref().into()),
         }
     }
 }
@@ -45,10 +45,10 @@ pub struct Target {
     target: Option<PathBuf>,
 }
 
-impl From<&str> for Target {
-    fn from(value: &str) -> Self {
+impl<P: AsRef<Path>> From<P> for Target {
+    fn from(value: P) -> Self {
         Self {
-            target: Some(PathBuf::from(value)),
+            target: Some(value.as_ref().into()),
         }
     }
 }
@@ -119,19 +119,10 @@ pub(crate) fn resolve_packages(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::TempDir;
 
     mod source {
         use super::*;
         use tempfile::tempdir;
-
-        impl From<&TempDir> for Source {
-            fn from(value: &TempDir) -> Self {
-                Self {
-                    source: Some(value.path().canonicalize().unwrap()),
-                }
-            }
-        }
 
         #[test]
         fn test_from_str() {
@@ -188,14 +179,6 @@ mod tests {
     mod target {
         use super::*;
         use tempfile::tempdir;
-
-        impl From<&TempDir> for Target {
-            fn from(value: &TempDir) -> Self {
-                Self {
-                    target: Some(value.path().canonicalize().unwrap()),
-                }
-            }
-        }
 
         #[test]
         fn test_from_str() {

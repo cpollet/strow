@@ -98,20 +98,18 @@ impl Install {
 mod tests {
     use crate::Env;
     use crate::cli::Install;
-    use crate::commands::tests::create_file;
+    use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Source, Target};
-    use std::fs;
-    use tempfile::tempdir;
+    use insta::assert_snapshot;
 
     #[test]
     fn test_install_creates_symlinks() {
-        let srcdir = tempdir().unwrap();
-        let pkgfile = create_file(&srcdir, "package/package.conf", "package.conf content").unwrap();
+        let root = create_dirs();
 
-        let targetdir = tempdir().unwrap();
+        create_file(&root.source, "package/package.conf", "package.conf content").unwrap();
 
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Install {
             source,
@@ -121,29 +119,22 @@ mod tests {
         .execute(&mut Env::empty())
         .unwrap();
 
-        let targetfile = targetdir.path().join("package.conf");
-        assert!(targetfile.is_symlink());
-        assert_eq!(
-            targetfile
-                .read_link()
-                .and_then(|p| p.canonicalize())
-                .unwrap(),
-            pkgfile
-        );
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
     }
 
     #[test]
     fn test_install_skips_existing_files() {
-        let srcdir = tempdir().unwrap();
-        let _pkgfile =
-            create_file(&srcdir, "package/package.conf", "package.conf contents").unwrap();
+        let root = create_dirs();
+        create_file(
+            &root.source,
+            "package/package.conf",
+            "package.conf contents",
+        )
+        .unwrap();
+        create_file(&root.target, "package.conf", "existing file contents").unwrap();
 
-        let targetdir = tempdir().unwrap();
-        let _targetfile =
-            create_file(&targetdir, "package.conf", "existing file contents").unwrap();
-
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         let mut env = Env::empty();
 
@@ -155,14 +146,13 @@ mod tests {
         .execute(&mut env)
         .unwrap();
 
-        let targetfile = targetdir.path().join("package.conf");
-        assert!(!targetfile.is_symlink());
-        assert_eq!(
-            fs::read_to_string(&targetfile).unwrap(),
-            "existing file contents"
-        );
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
+
         let stdout = env.stdout_as_str();
-        let expected = format!("{} already exists\n", targetfile.display());
+        let expected = format!(
+            "{} already exists\n",
+            root.target.join("package.conf").display()
+        );
         assert!(
             stdout.contains(&expected),
             "Expected:{expected}\nIn:\n{stdout}"
@@ -171,18 +161,16 @@ mod tests {
 
     #[test]
     fn test_install_create_nested_dirs() {
-        let srcdir = tempdir().unwrap();
-        let pkgfile = create_file(
-            &srcdir,
+        let root = create_dirs();
+        create_file(
+            &root.source,
             "package/nested/package.conf",
             "package.conf contents",
         )
         .unwrap();
 
-        let targetdir = tempdir().unwrap();
-
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Install {
             source,
@@ -192,32 +180,21 @@ mod tests {
         .execute(&mut Env::empty())
         .unwrap();
 
-        let targetfile = targetdir.path().join("nested").join("package.conf");
-        assert!(targetfile.is_symlink());
-        assert_eq!(
-            targetfile
-                .read_link()
-                .and_then(|p| p.canonicalize())
-                .unwrap(),
-            pkgfile.canonicalize().unwrap()
-        );
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
     }
 
     #[test]
     fn test_install_create_symlinks_in_existing_nested_dirs() {
-        let srcdir = tempdir().unwrap();
-        let pkgfile = create_file(
-            &srcdir,
+        let root = create_dirs();
+        create_file(
+            &root.source,
             "package/nested/package.conf",
             "package.conf contents",
         )
         .unwrap();
 
-        let targetdir = tempdir().unwrap();
-        fs::create_dir_all(targetdir.path().join("nested")).unwrap();
-
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Install {
             source,
@@ -227,27 +204,21 @@ mod tests {
         .execute(&mut Env::empty())
         .unwrap();
 
-        let targetfile = targetdir.path().join("nested").join("package.conf");
-        assert!(targetfile.is_symlink());
-        assert_eq!(
-            targetfile
-                .read_link()
-                .and_then(|p| p.canonicalize())
-                .unwrap(),
-            pkgfile.canonicalize().unwrap()
-        );
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
     }
 
     #[test]
     fn test_install_reports_existing_symlinks() {
-        let srcdir = tempdir().unwrap();
-        let pkgfile =
-            create_file(&srcdir, "package/package.conf", "package.conf contents").unwrap();
+        let root = create_dirs();
+        let pkgfile = create_file(
+            &root.source,
+            "package/package.conf",
+            "package.conf contents",
+        )
+        .unwrap();
 
-        let targetdir = tempdir().unwrap();
-
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Install {
             source: source.clone(),
@@ -267,16 +238,9 @@ mod tests {
         .execute(&mut env)
         .unwrap();
 
-        let targetfile = targetdir.path().join("package.conf");
+        let targetfile = root.target.join("package.conf");
 
-        assert!(targetfile.is_symlink());
-        assert_eq!(
-            targetfile
-                .read_link()
-                .and_then(|p| p.canonicalize())
-                .unwrap(),
-            pkgfile.canonicalize().unwrap()
-        );
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
 
         let stdout = env.stdout_as_str();
         let expected = format!(

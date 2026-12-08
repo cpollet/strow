@@ -96,12 +96,13 @@ impl Uninstall {
 mod test {
     use crate::Env;
     use crate::cli::{Install, Uninstall};
-    use crate::commands::tests::create_file;
+    use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Source, Target};
+    use insta::assert_snapshot;
     use std::fs;
-    use tempfile::{TempDir, tempdir};
+    use std::path::Path;
 
-    fn install(srcdir: &TempDir, targetdir: &TempDir, path: &str) {
+    fn install(srcdir: &Path, targetdir: &Path, path: &str) {
         let package = path.split('/').next().unwrap();
         let _pkgfile = create_file(srcdir, path, "file content").unwrap();
 
@@ -119,12 +120,11 @@ mod test {
 
     #[test]
     fn test_uninstall_deletes_symlinks() {
-        let srcdir = tempdir().unwrap();
-        let targetdir = tempdir().unwrap();
-        install(&srcdir, &targetdir, "package/package.conf");
+        let root = create_dirs();
+        install(&root.source, &root.target, "package/package.conf");
 
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Uninstall {
             source,
@@ -134,18 +134,16 @@ mod test {
         .execute(&mut Env::empty())
         .unwrap();
 
-        let targetfile = targetdir.path().join("package.conf");
-        assert!(!targetfile.exists());
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
     }
 
     #[test]
     fn test_uninstall_deletes_nested_symlinks_and_empty_directories() {
-        let srcdir = tempdir().unwrap();
-        let targetdir = tempdir().unwrap();
-        install(&srcdir, &targetdir, "package/nested/package.conf");
+        let root = create_dirs();
+        install(&root.source, &root.target, "package/nested/package.conf");
 
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Uninstall {
             source,
@@ -155,25 +153,17 @@ mod test {
         .execute(&mut Env::empty())
         .unwrap();
 
-        assert!(
-            !targetdir
-                .path()
-                .join("nested")
-                .join("package.conf")
-                .exists()
-        );
-        assert!(!targetdir.path().join("nested").exists());
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
     }
 
     #[test]
     fn test_uninstall_deletes_nested_symlinks_but_not_non_empty_directories() {
-        let srcdir = tempdir().unwrap();
-        let targetdir = tempdir().unwrap();
-        install(&srcdir, &targetdir, "package1/nested/package1.conf");
-        install(&srcdir, &targetdir, "package2/nested/package2.conf");
+        let root = create_dirs();
+        install(&root.source, &root.target, "package1/nested/package1.conf");
+        install(&root.source, &root.target, "package2/nested/package2.conf");
 
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         Uninstall {
             source,
@@ -183,34 +173,22 @@ mod test {
         .execute(&mut Env::empty())
         .unwrap();
 
-        assert!(
-            !targetdir
-                .path()
-                .join("nested")
-                .join("package1.conf")
-                .exists()
-        );
-        assert!(
-            targetdir
-                .path()
-                .join("nested")
-                .join("package2.conf")
-                .exists()
-        );
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
     }
 
     #[test]
     fn test_uninstall_keeps_non_symlinks() {
-        let srcdir = tempdir().unwrap();
-        let pkgfile = create_file(&srcdir, "package/package.conf", "file content").unwrap();
+        let root = create_dirs();
+        //let srcdir = tempdir().unwrap();
+        let pkgfile = create_file(&root.source, "package/package.conf", "file content").unwrap();
 
-        let targetdir = tempdir().unwrap();
-        let targetfile = targetdir.path().join("package.conf");
+        //let targetdir = tempdir().unwrap();
+        let targetfile = root.target.as_path().join("package.conf");
 
         fs::write(&targetfile, "existing content").unwrap();
 
-        let source = Source::from(&srcdir);
-        let target = Target::from(&targetdir);
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
 
         let mut env = Env::empty();
         Uninstall {
@@ -221,7 +199,8 @@ mod test {
         .execute(&mut env)
         .unwrap();
 
-        assert_eq!(fs::read_to_string(&targetfile).unwrap(), "existing content");
+        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
+
         let stdout = env.stdout_as_str();
         let expected = format!(
             "{} is not a symlink to {}\n",

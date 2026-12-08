@@ -1,0 +1,6 @@
+---
+source: src/commands/install.rs
+expression: "Tree::new(root.root.path()).walk(&root.target)"
+---
+target
+ package.conf : "existing file contents"
