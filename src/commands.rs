@@ -1,6 +1,17 @@
+use crate::Env;
+use std::io;
+
+mod gather;
 mod install;
 mod list;
 mod uninstall;
+
+pub trait Command {
+    fn execute<O, E>(self, env: &mut Env<O, E>) -> anyhow::Result<()>
+    where
+        O: io::Write,
+        E: io::Write;
+}
 
 #[cfg(test)]
 pub mod tests {
@@ -55,8 +66,7 @@ pub mod tests {
         }
 
         pub fn walk(mut self, path: &Path) -> String {
-            writeln!(self.tree, "{}", path.file_name().unwrap().display()).unwrap();
-            self.walk_internal(path, 1);
+            self.walk_internal(path, 0);
             self.tree
         }
 

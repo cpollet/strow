@@ -1,13 +1,14 @@
 use crate::Env;
 use crate::cli::Install;
+use crate::commands::Command;
 use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
 use std::fmt::Debug;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::{fs, io, os};
 
-impl Install {
-    pub fn execute<O, E>(&self, env: &mut Env<O, E>) -> anyhow::Result<()>
+impl Command for Install {
+    fn execute<O, E>(self, env: &mut Env<O, E>) -> anyhow::Result<()>
     where
         O: io::Write,
         E: io::Write,
@@ -21,17 +22,15 @@ impl Install {
                 "Installing {}...",
                 package.file_name().expect("Filename exists").display()
             )?;
-            Self::install_dir(&package, target.clone(), env)?;
+            Self::install_dir(&package, &target, env)?;
         }
 
         Ok(())
     }
+}
 
-    fn install_dir<S, O, E>(
-        source: S,
-        mut target: PathBuf,
-        env: &mut Env<O, E>,
-    ) -> anyhow::Result<()>
+impl Install {
+    fn install_dir<S, O, E>(source: S, target: &Path, env: &mut Env<O, E>) -> anyhow::Result<()>
     where
         S: AsRef<Path> + Debug,
         O: io::Write,
@@ -43,11 +42,12 @@ impl Install {
             match entry {
                 Ok(entry) => {
                     let source = entry.path();
+                    let mut target = target.to_path_buf();
                     target.push(source.file_name().expect("Filename exists"));
 
                     if target.exists() {
                         if source.is_dir() && target.is_dir() {
-                            Self::install_dir(&source, target.clone(), env)?;
+                            Self::install_dir(&source, &target, env)?;
                         } else if let Ok(symlink) = target.read_link()
                             && symlink == source
                         {
@@ -58,13 +58,13 @@ impl Install {
                                 source.display(),
                             )?;
                         } else {
-                            writeln!(env.stdout, "{} already exists", target.display())?;
+                            writeln!(env.stderr, "{} already exists", target.display())?;
                         }
                     } else {
                         if source.is_dir() {
                             fs::create_dir(&target)
                                 .context(format!("Failed to create {}", source.display()))?;
-                            Self::install_dir(&source, target.clone(), env)?;
+                            Self::install_dir(&source, &target, env)?;
                         } else {
                             #[cfg(target_os = "windows")]
                             os::windows::fs::symlink_file(&target, &source)?;
@@ -96,14 +96,13 @@ impl Install {
 
 #[cfg(test)]
 mod tests {
-    use crate::Env;
-    use crate::cli::Install;
+    use super::*;
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Source, Target};
     use insta::assert_snapshot;
 
     #[test]
-    fn test_install_creates_symlinks() {
+    fn test_install_creates_symlink() {
         let root = create_dirs();
 
         create_file(&root.source, "package/package.conf", "package.conf content").unwrap();
@@ -111,15 +110,70 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
+        let mut env = Env::empty();
         Install {
             source: Some(source),
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut Env::empty())
+        .execute(&mut env)
         .unwrap();
 
-        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
+        assert_snapshot!(format!(
+            "{}\n{}\n{}",
+            env.stdout_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            env.stderr_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            Tree::new(root.root.path()).walk(root.root.path())
+        ));
+    }
+
+    #[test]
+    fn test_install_creates_symlinks() {
+        let root = create_dirs();
+
+        create_file(
+            &root.source,
+            "package/package1.conf",
+            "package1.conf content",
+        )
+        .unwrap();
+        create_file(
+            &root.source,
+            "package/package2.conf",
+            "package2.conf content",
+        )
+        .unwrap();
+
+        let source = Source::from(&root.source);
+        let target = Target::from(&root.target);
+
+        let mut env = Env::empty();
+        Install {
+            source: Some(source),
+            target: Some(target),
+            packages: vec!["package".into()],
+        }
+        .execute(&mut env)
+        .unwrap();
+
+        assert_snapshot!(format!(
+            "{}\n{}\n{}",
+            env.stdout_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            env.stderr_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            Tree::new(root.root.path()).walk(root.root.path())
+        ));
     }
 
     #[test]
@@ -137,7 +191,6 @@ mod tests {
         let target = Target::from(&root.target);
 
         let mut env = Env::empty();
-
         Install {
             source: Some(source),
             target: Some(target),
@@ -146,21 +199,22 @@ mod tests {
         .execute(&mut env)
         .unwrap();
 
-        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
-
-        let stdout = env.stdout_as_str();
-        let expected = format!(
-            "{} already exists\n",
-            root.target.join("package.conf").display()
-        );
-        assert!(
-            stdout.contains(&expected),
-            "Expected:{expected}\nIn:\n{stdout}"
-        );
+        assert_snapshot!(format!(
+            "{}\n{}\n{}",
+            env.stdout_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            env.stderr_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            Tree::new(root.root.path()).walk(root.root.path())
+        ));
     }
 
     #[test]
-    fn test_install_create_nested_dirs() {
+    fn test_install_creates_nested_dir() {
         let root = create_dirs();
         create_file(
             &root.source,
@@ -172,19 +226,31 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
+        let mut env = Env::empty();
         Install {
             source: Some(source),
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut Env::empty())
+        .execute(&mut env)
         .unwrap();
 
-        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
+        assert_snapshot!(format!(
+            "{}\n{}\n{}",
+            env.stdout_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            env.stderr_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            Tree::new(root.root.path()).walk(root.root.path())
+        ));
     }
 
     #[test]
-    fn test_install_create_symlinks_in_existing_nested_dirs() {
+    fn test_install_creates_symlink_in_existing_nested_dir() {
         let root = create_dirs();
         create_file(
             &root.source,
@@ -196,21 +262,33 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
+        let mut env = Env::empty();
         Install {
             source: Some(source),
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut Env::empty())
+        .execute(&mut env)
         .unwrap();
 
-        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
+        assert_snapshot!(format!(
+            "{}\n{}\n{}",
+            env.stdout_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            env.stderr_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            Tree::new(root.root.path()).walk(root.root.path())
+        ));
     }
 
     #[test]
-    fn test_install_reports_existing_symlinks() {
+    fn test_install_reports_existing_symlink() {
         let root = create_dirs();
-        let pkgfile = create_file(
+        create_file(
             &root.source,
             "package/package.conf",
             "package.conf contents",
@@ -229,7 +307,6 @@ mod tests {
         .unwrap();
 
         let mut env = Env::empty();
-
         Install {
             source: Some(source),
             target: Some(target),
@@ -238,19 +315,17 @@ mod tests {
         .execute(&mut env)
         .unwrap();
 
-        let targetfile = root.target.join("package.conf");
-
-        assert_snapshot!(Tree::new(root.root.path()).walk(&root.target));
-
-        let stdout = env.stdout_as_str();
-        let expected = format!(
-            "{} -> {} already exists\n",
-            targetfile.display(),
-            pkgfile.canonicalize().unwrap().display()
-        );
-        assert!(
-            stdout.contains(&expected),
-            "Expected: {expected}\nIn:\n{stdout}"
-        );
+        assert_snapshot!(format!(
+            "{}\n{}\n{}",
+            env.stdout_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            env.stderr_as_str().replace(
+                root.root.path().canonicalize().unwrap().to_str().unwrap(),
+                ""
+            ),
+            Tree::new(root.root.path()).walk(root.root.path())
+        ));
     }
 }

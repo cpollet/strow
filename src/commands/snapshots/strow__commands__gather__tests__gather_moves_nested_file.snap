@@ -1,0 +1,21 @@
+---
+source: src/commands/gather.rs
+expression: "format!(\"{before}\\n{}\\n{}\\n{after}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),)"
+---
+target
+ p
+  package.conf : "package.conf content"
+source
+
+Installing package...
+/target/p/package.conf -> /source/package/p/package.conf created
+
+/target/p moved to /source/package/p
+
+target
+ p
+  package.conf -> /source/package/p/package.conf
+source
+ package
+  p
+   package.conf : "package.conf content"

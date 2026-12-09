@@ -1,0 +1,13 @@
+---
+source: src/commands/uninstall.rs
+expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
+---
+Uninstalling package...
+/target/package.conf is not a symlink to /source/package/package.conf
+
+
+target
+ package.conf : "existing content"
+source
+ package
+  package.conf : "file content"

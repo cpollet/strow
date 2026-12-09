@@ -1,10 +1,11 @@
 use crate::Env;
 use crate::cli::List;
+use crate::commands::Command;
 use crate::domain::ResolveDir;
 use std::{fs, io};
 
-impl List {
-    pub fn execute<O, E>(&self, env: &mut Env<O, E>) -> anyhow::Result<()>
+impl Command for List {
+    fn execute<O, E>(self, env: &mut Env<O, E>) -> anyhow::Result<()>
     where
         O: io::Write,
         E: io::Write,
@@ -38,10 +39,8 @@ impl List {
 
 #[cfg(test)]
 mod tests {
-    use crate::Env;
-    use crate::cli::List;
+    use super::*;
     use crate::domain::Source;
-    use std::fs;
     use tempfile::tempdir;
 
     #[test]

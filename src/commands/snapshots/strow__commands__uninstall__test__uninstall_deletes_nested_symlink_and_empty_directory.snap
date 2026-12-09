@@ -1,0 +1,14 @@
+---
+source: src/commands/uninstall.rs
+expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
+---
+Uninstalling package...
+/target/nested/package.conf -> /source/package/nested/package.conf removed
+/target/nested removed
+
+
+target
+source
+ package
+  nested
+   package.conf : "file content"

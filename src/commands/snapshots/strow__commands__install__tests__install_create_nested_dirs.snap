@@ -1,7 +1,0 @@
----
-source: src/commands/install.rs
-expression: "Tree::new(root.root.path()).walk(&root.target)"
----
-target
- nested
-  package.conf -> /source/package/nested/package.conf

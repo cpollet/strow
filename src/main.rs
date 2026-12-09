@@ -3,6 +3,7 @@
 extern crate core;
 
 use crate::cli::Commands;
+use crate::commands::Command;
 use std::env;
 use std::io::{Stderr, Stdout, stderr, stdout};
 use std::path::PathBuf;
@@ -20,6 +21,7 @@ fn main() {
         Commands::List(list) => list.execute(&mut env),
         Commands::Install(install) => install.execute(&mut env),
         Commands::Uninstall(uninstall) => uninstall.execute(&mut env),
+        Commands::Gather(gather) => gather.execute(&mut env),
     }
     .inspect_err(|e| {
         match e.source() {
@@ -79,5 +81,9 @@ impl Env<Vec<u8>, Vec<u8>> {
 
     pub(crate) fn stdout_as_str(&self) -> &str {
         str::from_utf8(&self.stdout).unwrap()
+    }
+
+    pub(crate) fn stderr_as_str(&self) -> &str {
+        str::from_utf8(&self.stderr).unwrap()
     }
 }

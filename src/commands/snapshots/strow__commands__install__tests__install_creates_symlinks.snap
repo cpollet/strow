@@ -1,6 +1,16 @@
 ---
 source: src/commands/install.rs
-expression: "Tree::new(root.root.path()).walk(&root.target)"
+expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
 ---
+Installing package...
+/target/package2.conf -> /source/package/package2.conf created
+/target/package1.conf -> /source/package/package1.conf created
+
+
 target
- package.conf -> /source/package/package.conf
+ package2.conf -> /source/package/package2.conf
+ package1.conf -> /source/package/package1.conf
+source
+ package
+  package2.conf : "package2.conf content"
+  package1.conf : "package1.conf content"

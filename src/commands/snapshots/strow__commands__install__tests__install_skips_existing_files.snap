@@ -1,6 +1,13 @@
 ---
 source: src/commands/install.rs
-expression: "Tree::new(root.root.path()).walk(&root.target)"
+expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
 ---
+Installing package...
+
+/target/package.conf already exists
+
 target
  package.conf : "existing file contents"
+source
+ package
+  package.conf : "package.conf contents"

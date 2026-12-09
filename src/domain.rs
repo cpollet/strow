@@ -2,6 +2,7 @@ use crate::Env;
 use anyhow::{Context, anyhow};
 use clap::Parser;
 use std::fmt::{Display, Formatter};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 pub trait ResolveDir {
@@ -79,6 +80,22 @@ impl Package {
     pub fn resolve_dir(&self, path: &Path) -> Option<PathBuf> {
         let dir = path.join(&self.package);
         if dir.is_dir() { Some(dir) } else { None }
+    }
+
+    pub fn ensure_dir(&self, path: &Path) -> anyhow::Result<PathBuf> {
+        let dir = path.join(&self.package);
+
+        if !dir.exists() {
+            return fs::create_dir_all(&dir)
+                .with_context(|| format!("Could not create directory {}", dir.display()))
+                .map(|()| dir);
+        }
+
+        if dir.is_dir() {
+            return Ok(dir);
+        }
+
+        anyhow::bail!("Package {} is not a directory", path.display())
     }
 }
 

@@ -1,0 +1,28 @@
+---
+source: src/commands/gather.rs
+expression: "format!(\"{before}\\n{}\\n{}\\n{after}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),)"
+---
+target
+ p
+  package2.conf : "package2.conf content"
+  package1.conf : "package1.conf content"
+source
+ package
+  p
+   package1.conf : "existing"
+
+Installing package...
+/target/p/package2.conf -> /source/package/p/package2.conf created
+
+/target/p/package2.conf moved to /source/package/p/package2.conf
+/target/p/package1.conf already exists
+
+target
+ p
+  package2.conf -> /source/package/p/package2.conf
+  package1.conf : "package1.conf content"
+source
+ package
+  p
+   package2.conf : "package2.conf content"
+   package1.conf : "existing"

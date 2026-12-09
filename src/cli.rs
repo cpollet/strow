@@ -21,6 +21,8 @@ pub enum Commands {
     Install(Install),
     /// Uninstall packages
     Uninstall(Uninstall),
+    /// Gathers files into a package
+    Gather(Gather),
 }
 
 #[derive(Debug, Clone, Parser)]
@@ -43,10 +45,23 @@ pub struct Install {
 #[derive(Debug, Clone, Parser)]
 pub struct Uninstall {
     #[clap(short, long)]
-    pub source: Source,
+    pub source: Option<Source>,
 
     #[clap(short, long)]
-    pub target: Target,
+    pub target: Option<Target>,
 
     pub packages: Vec<Package>,
+}
+
+#[derive(Debug, Clone, Parser)]
+pub struct Gather {
+    #[clap(short, long)]
+    pub source: Option<Source>,
+
+    #[clap(short, long)]
+    pub target: Option<Target>,
+
+    pub package: Package,
+
+    pub files: Vec<PathBuf>,
 }
