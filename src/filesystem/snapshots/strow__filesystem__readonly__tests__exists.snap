@@ -1,0 +1,7 @@
+---
+source: src/filesystem/readonly.rs
+expression: "format!(\"{:#?}\", fs.records(\"\"))"
+---
+[
+    "test -e /path/to/file",
+]

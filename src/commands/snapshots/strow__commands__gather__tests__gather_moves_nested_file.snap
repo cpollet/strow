@@ -1,16 +1,11 @@
 ---
 source: src/commands/gather.rs
-expression: "format!(\"{before}\\n{}\\n{}\\n{after}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),)"
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target
  p
   package.conf : "package.conf content"
 source
-
-Installing package...
-/target/p/package.conf -> /source/package/p/package.conf created
-
-/target/p moved to /source/package/p
 
 target
  p
@@ -19,3 +14,19 @@ source
  package
   p
    package.conf : "package.conf content"
+
+[
+    "mkdir -p source/package",
+    "test -e target/p",
+    "test -e source/package/p",
+    "mv target/p source/package/p",
+    "test -d source",
+    "ls source/package",
+    "test -e target/p",
+    "test -d source/package/p",
+    "mkdir -p target/p",
+    "ls source/package/p",
+    "test -e target/p/package.conf",
+    "test -d source/package/p/package.conf",
+    "ln -s source/package/p/package.conf target/p/package.conf",
+]

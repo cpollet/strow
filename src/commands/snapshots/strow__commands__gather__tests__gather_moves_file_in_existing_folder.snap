@@ -1,6 +1,6 @@
 ---
 source: src/commands/gather.rs
-expression: "format!(\"{before}\\n{}\\n{}\\n{after}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),)"
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target
  p
@@ -11,12 +11,6 @@ source
   p
    package1.conf : "existing"
 
-Installing package...
-/target/p/package2.conf -> /source/package/p/package2.conf created
-
-/target/p/package2.conf moved to /source/package/p/package2.conf
-/target/p/package1.conf already exists
-
 target
  p
   package2.conf -> /source/package/p/package2.conf
@@ -26,3 +20,21 @@ source
   p
    package2.conf : "package2.conf content"
    package1.conf : "existing"
+
+[
+    "test -e target/p/package2.conf",
+    "test -e source/package/p/package2.conf",
+    "mv target/p/package2.conf source/package/p/package2.conf",
+    "test -d source",
+    "ls source/package",
+    "test -e target/p",
+    "test -d source/package/p",
+    "test -d target/p",
+    "ls source/package/p",
+    "test -e target/p/package2.conf",
+    "test -d source/package/p/package2.conf",
+    "ln -s source/package/p/package2.conf target/p/package2.conf",
+    "test -e target/p/package1.conf",
+    "test -d source/package/p/package1.conf",
+    "ls -l target/p/package1.conf",
+]

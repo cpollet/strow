@@ -1,6 +1,6 @@
 ---
 source: src/commands/gather.rs
-expression: "format!(\"{before}\\n{}\\n{}\\n{after}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),)"
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target
  package.conf : "package.conf content"
@@ -8,13 +8,18 @@ source
  package
   package.conf : "existing"
 
-Installing package...
-
-/source/package/package.conf already exists
-/target/package.conf already exists
-
 target
  package.conf : "package.conf content"
 source
  package
   package.conf : "existing"
+
+[
+    "test -e target/package.conf",
+    "test -e source/package/package.conf",
+    "test -d source",
+    "ls source/package",
+    "test -e target/package.conf",
+    "test -d source/package/package.conf",
+    "ls -l target/package.conf",
+]

@@ -9,6 +9,12 @@ pub fn parse_args() -> CliArgs {
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
 pub struct CliArgs {
+    #[clap(short, long)]
+    pub dry: bool,
+
+    #[clap(short, long)]
+    pub verbose: bool,
+
     #[clap(subcommand)]
     pub command: Commands,
 }

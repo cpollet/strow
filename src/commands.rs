@@ -1,5 +1,4 @@
 use crate::Env;
-use std::io;
 
 mod gather;
 mod install;
@@ -7,10 +6,7 @@ mod list;
 mod uninstall;
 
 pub trait Command {
-    fn execute<O, E>(self, env: &mut Env<O, E>) -> anyhow::Result<()>
-    where
-        O: io::Write,
-        E: io::Write;
+    fn execute(self, env: &mut Env) -> anyhow::Result<()>;
 }
 
 #[cfg(test)]

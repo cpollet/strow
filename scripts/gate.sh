@@ -108,8 +108,7 @@ gate_deny() {
 gate_coverage() {
   step "coverage (floor ${COVERAGE_FLOOR}% lines)"
 
-  # A total floor only: several modules sit below the sibling projects' 95%
-  # per-file bar, so a per-file floor here would need test work first.
+  # A total floor only
   cargo llvm-cov --all-features --locked --summary-only \
     --fail-under-lines "$COVERAGE_FLOOR"
   ret=$?

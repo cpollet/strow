@@ -1,12 +1,7 @@
 ---
 source: src/commands/install.rs
-expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
+expression: "format!(\"{}\\n{:#?}\", Tree::new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-Installing package...
-/target/package2.conf -> /source/package/package2.conf created
-/target/package1.conf -> /source/package/package1.conf created
-
-
 target
  package2.conf -> /source/package/package2.conf
  package1.conf -> /source/package/package1.conf
@@ -14,3 +9,14 @@ source
  package
   package2.conf : "package2.conf content"
   package1.conf : "package1.conf content"
+
+[
+    "test -d source",
+    "ls source/package",
+    "test -e target/package2.conf",
+    "test -d source/package/package2.conf",
+    "ln -s source/package/package2.conf target/package2.conf",
+    "test -e target/package1.conf",
+    "test -d source/package/package1.conf",
+    "ln -s source/package/package1.conf target/package1.conf",
+]

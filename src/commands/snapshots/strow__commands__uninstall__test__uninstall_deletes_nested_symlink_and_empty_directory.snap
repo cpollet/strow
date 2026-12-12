@@ -1,14 +1,33 @@
 ---
 source: src/commands/uninstall.rs
-expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-Uninstalling package...
-/target/nested/package.conf -> /source/package/nested/package.conf removed
-/target/nested removed
-
+target
+ nested
+  package.conf -> /source/package/nested/package.conf
+source
+ package
+  nested
+   package.conf : "file content"
 
 target
 source
  package
   nested
    package.conf : "file content"
+
+[
+    "test -d source",
+    "ls source/package",
+    "test -e target/nested",
+    "test -d source/package/nested",
+    "test -d target/nested",
+    "ls source/package/nested",
+    "test -e target/nested/package.conf",
+    "test -d source/package/nested/package.conf",
+    "ls -l target/nested/package.conf",
+    "rm target/nested/package.conf",
+    "test -d target/nested",
+    "ls target/nested",
+    "rmdir target/nested",
+]

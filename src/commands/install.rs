@@ -5,23 +5,17 @@ use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
 use std::fmt::Debug;
 use std::path::Path;
-use std::{fs, io, os};
 
 impl Command for Install {
-    fn execute<O, E>(self, env: &mut Env<O, E>) -> anyhow::Result<()>
-    where
-        O: io::Write,
-        E: io::Write,
-    {
+    fn execute(self, env: &mut Env) -> anyhow::Result<()> {
         let source = self.source.as_ref().resolve_dir(env)?;
         let target = self.target.as_ref().resolve_dir(env)?;
 
-        for package in resolve_packages(&self.packages, &source)? {
-            writeln!(
-                env.stdout,
+        for package in resolve_packages(&self.packages, &source, env.fs)? {
+            println!(
                 "Installing {}...",
                 package.file_name().expect("Filename exists").display()
-            )?;
+            );
             Self::install_dir(&package, &target, env)?;
         }
 
@@ -30,63 +24,37 @@ impl Command for Install {
 }
 
 impl Install {
-    fn install_dir<S, O, E>(source: S, target: &Path, env: &mut Env<O, E>) -> anyhow::Result<()>
+    fn install_dir<S>(source: S, target: &Path, env: &mut Env) -> anyhow::Result<()>
     where
         S: AsRef<Path> + Debug,
-        O: io::Write,
-        E: io::Write,
     {
-        for entry in fs::read_dir(&source)
+        for entry in env
+            .fs
+            .read_dir(source.as_ref())
             .with_context(|| format!("Failed to read source {}", source.as_ref().display()))?
         {
-            match entry {
-                Ok(entry) => {
-                    let source = entry.path();
-                    let mut target = target.to_path_buf();
-                    target.push(source.file_name().expect("Filename exists"));
+            let source = entry.path();
+            let mut target = target.to_path_buf();
+            target.push(source.file_name().expect("Filename exists"));
 
-                    if target.exists() {
-                        if source.is_dir() && target.is_dir() {
-                            Self::install_dir(&source, &target, env)?;
-                        } else if let Ok(symlink) = target.read_link()
-                            && symlink == source
-                        {
-                            writeln!(
-                                env.stdout,
-                                "{} -> {} already exists",
-                                target.display(),
-                                source.display(),
-                            )?;
-                        } else {
-                            writeln!(env.stderr, "{} already exists", target.display())?;
-                        }
-                    } else {
-                        if source.is_dir() {
-                            fs::create_dir(&target)
-                                .context(format!("Failed to create {}", source.display()))?;
-                            Self::install_dir(&source, &target, env)?;
-                        } else {
-                            #[cfg(target_os = "windows")]
-                            os::windows::fs::symlink_file(&target, &source)?;
-                            #[cfg(not(target_os = "windows"))]
-                            os::unix::fs::symlink(&source, &target).with_context(|| {
-                                format!(
-                                    "Failed to create symlink {} -> {}",
-                                    target.display(),
-                                    source.display()
-                                )
-                            })?;
-                            writeln!(
-                                env.stdout,
-                                "{} -> {} created",
-                                target.display(),
-                                source.display()
-                            )?;
-                        }
-                    }
+            if env.fs.exists(&target) {
+                if env.fs.is_dir(source) && env.fs.is_dir(&target) {
+                    Self::install_dir(source, &target, env)?;
+                } else if let Ok(symlink) = env.fs.read_link(&target)
+                    && symlink == source
+                {
+                    // nothing
+                } else {
+                    eprintln!("{} already exists", target.display());
                 }
-                Err(e) => {
-                    writeln!(env.stderr, "Error while reading directory: {e}")?;
+            } else {
+                if env.fs.is_dir(source) {
+                    env.fs
+                        .create_dir(&target)
+                        .context(format!("Failed to create {}", source.display()))?;
+                    Self::install_dir(source, &target, env)?;
+                } else {
+                    env.fs.create_symlink(source, &target)?;
                 }
             }
         }
@@ -97,8 +65,11 @@ impl Install {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::EnvBuilder;
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Source, Target};
+    use crate::filesystem::physical::PhysicalFilesystem;
+    use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
 
     #[test]
@@ -110,7 +81,8 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Install {
             source: Some(source),
             target: Some(target),
@@ -120,16 +92,9 @@ mod tests {
         .unwrap();
 
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{}\n{:#?}",
+            Tree::new(root.root.path()).walk(root.root.path()),
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
@@ -153,7 +118,8 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Install {
             source: Some(source),
             target: Some(target),
@@ -163,16 +129,9 @@ mod tests {
         .unwrap();
 
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{}\n{:#?}",
+            Tree::new(root.root.path()).walk(root.root.path()),
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
@@ -190,7 +149,8 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Install {
             source: Some(source),
             target: Some(target),
@@ -200,16 +160,9 @@ mod tests {
         .unwrap();
 
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{}\n{:#?}",
+            Tree::new(root.root.path()).walk(root.root.path()),
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
@@ -226,7 +179,8 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Install {
             source: Some(source),
             target: Some(target),
@@ -236,16 +190,9 @@ mod tests {
         .unwrap();
 
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{}\n{:#?}",
+            Tree::new(root.root.path()).walk(root.root.path()),
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
@@ -262,7 +209,8 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Install {
             source: Some(source),
             target: Some(target),
@@ -272,16 +220,9 @@ mod tests {
         .unwrap();
 
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{}\n{:#?}",
+            Tree::new(root.root.path()).walk(root.root.path()),
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
@@ -298,15 +239,16 @@ mod tests {
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         Install {
             source: Some(source.clone()),
             target: Some(target.clone()),
             packages: vec!["package".into()],
         }
-        .execute(&mut Env::empty())
+        .execute(&mut EnvBuilder::new(&mut fs).build())
         .unwrap();
 
-        let mut env = Env::empty();
+        let mut env = EnvBuilder::new(&mut fs).build();
         Install {
             source: Some(source),
             target: Some(target),
@@ -316,16 +258,9 @@ mod tests {
         .unwrap();
 
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{}\n{:#?}",
+            Tree::new(root.root.path()).walk(root.root.path()),
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 }

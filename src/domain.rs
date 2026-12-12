@@ -1,12 +1,12 @@
 use crate::Env;
+use crate::filesystem::Filesystem;
 use anyhow::{Context, anyhow};
 use clap::Parser;
 use std::fmt::{Display, Formatter};
-use std::fs;
 use std::path::{Path, PathBuf};
 
 pub trait ResolveDir {
-    fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf>;
+    fn resolve_dir(&self, env: &Env) -> anyhow::Result<PathBuf>;
 }
 
 #[derive(Debug, Clone, Default, Parser)]
@@ -23,7 +23,7 @@ impl<P: AsRef<Path>> From<P> for Source {
 }
 
 impl ResolveDir for Option<&Source> {
-    fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf> {
+    fn resolve_dir(&self, env: &Env) -> anyhow::Result<PathBuf> {
         self
             // we use the explicit target
             .map(|s| &s.source)
@@ -55,7 +55,7 @@ impl<P: AsRef<Path>> From<P> for Target {
 }
 
 impl ResolveDir for Option<&Target> {
-    fn resolve_dir<O, E>(&self, env: &Env<O, E>) -> anyhow::Result<PathBuf> {
+    fn resolve_dir(&self, env: &Env) -> anyhow::Result<PathBuf> {
         self
             // we use the explicit target
             .map(|t| &t.target)
@@ -77,25 +77,34 @@ pub struct Package {
 }
 
 impl Package {
-    pub fn resolve_dir(&self, path: &Path) -> Option<PathBuf> {
-        let dir = path.join(&self.package);
-        if dir.is_dir() { Some(dir) } else { None }
+    pub fn as_str(&self) -> &str {
+        self.package.as_str()
     }
 
-    pub fn ensure_dir(&self, path: &Path) -> anyhow::Result<PathBuf> {
+    pub fn resolve_dir(&self, path: &Path, filesystem: &mut dyn Filesystem) -> Option<PathBuf> {
         let dir = path.join(&self.package);
-
-        if !dir.exists() {
-            return fs::create_dir_all(&dir)
-                .with_context(|| format!("Could not create directory {}", dir.display()))
-                .map(|()| dir);
+        if filesystem.is_dir(path) {
+            Some(dir)
+        } else {
+            None
         }
+    }
+
+    pub fn ensure_dir(
+        &self,
+        path: &Path,
+        filesystem: &mut dyn Filesystem,
+    ) -> anyhow::Result<PathBuf> {
+        let dir = path.join(&self.package);
 
         if dir.is_dir() {
             return Ok(dir);
         }
 
-        anyhow::bail!("Package {} is not a directory", path.display())
+        filesystem
+            .create_dir(&dir)
+            .with_context(|| format!("Could not create directory {}", dir.display()))
+            .map(|()| dir)
     }
 }
 
@@ -116,10 +125,11 @@ impl Display for Package {
 pub(crate) fn resolve_packages(
     packages: &[Package],
     source: &Path,
+    filesystem: &mut dyn Filesystem,
 ) -> anyhow::Result<Vec<PathBuf>> {
     let mut package_dirs = Vec::with_capacity(packages.len());
     for package in packages {
-        match package.resolve_dir(source) {
+        match package.resolve_dir(source, filesystem) {
             Some(package_dir) => package_dirs.push(package_dir),
             None => {
                 return Err(anyhow!(format!("Package {package} does not exist")));
@@ -135,6 +145,9 @@ mod tests {
 
     mod source {
         use super::*;
+        use crate::EnvBuilder;
+        use crate::filesystem::physical::PhysicalFilesystem;
+        use crate::filesystem::recording::RecordingFilesystem;
         use tempfile::tempdir;
 
         #[test]
@@ -147,7 +160,11 @@ mod tests {
         fn test_some_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
             let source = Some(Source::from(tmpdir.path().to_str().unwrap()));
-            let resolved_dir = source.as_ref().resolve_dir(&Env::empty()).unwrap();
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+            let resolved_dir = source
+                .as_ref()
+                .resolve_dir(&EnvBuilder::new(&mut fs).build())
+                .unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
 
@@ -155,14 +172,15 @@ mod tests {
         fn test_none_strow_home_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
             let source: Option<Source> = None;
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
 
             let resolved_dir = source
                 .as_ref()
-                .resolve_dir(&Env::from_str(
-                    None,
-                    Some(tmpdir.path().to_str().unwrap()),
-                    None,
-                ))
+                .resolve_dir(
+                    &EnvBuilder::new(&mut fs)
+                        .with_strow_home(tmpdir.path())
+                        .build(),
+                )
                 .unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
@@ -171,14 +189,15 @@ mod tests {
         fn test_none_cwd_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
             let source: Option<Source> = None;
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
 
             let resolved_dir = source
                 .as_ref()
-                .resolve_dir(&Env::from_str(
-                    Some(tmpdir.path().to_str().unwrap()),
-                    None,
-                    None,
-                ))
+                .resolve_dir(
+                    &EnvBuilder::new(&mut fs)
+                        .with_current_dir(tmpdir.path())
+                        .build(),
+                )
                 .unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
@@ -186,13 +205,19 @@ mod tests {
         #[test]
         fn test_resolve_dir_failure() {
             let source: Option<Source> = None;
-            let resolved_dir = source.as_ref().resolve_dir(&Env::empty());
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+            let resolved_dir = source
+                .as_ref()
+                .resolve_dir(&EnvBuilder::new(&mut fs).build());
             assert!(resolved_dir.is_err());
         }
     }
 
     mod target {
         use super::*;
+        use crate::EnvBuilder;
+        use crate::filesystem::physical::PhysicalFilesystem;
+        use crate::filesystem::recording::RecordingFilesystem;
         use tempfile::tempdir;
 
         #[test]
@@ -205,7 +230,12 @@ mod tests {
         fn test_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
             let target = Some(Target::from(tmpdir.path().to_str().unwrap()));
-            let resolved_dir = target.as_ref().resolve_dir(&Env::empty()).unwrap();
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+
+            let resolved_dir = target
+                .as_ref()
+                .resolve_dir(&EnvBuilder::new(&mut fs).build())
+                .unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
 
@@ -213,14 +243,11 @@ mod tests {
         fn test_none_home_resolve_dir_success() {
             let tmpdir = tempdir().unwrap();
             let target: Option<Target> = None;
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
 
             let resolved_dir = target
                 .as_ref()
-                .resolve_dir(&Env::from_str(
-                    None,
-                    None,
-                    Some(tmpdir.path().to_str().unwrap()),
-                ))
+                .resolve_dir(&EnvBuilder::new(&mut fs).with_home(tmpdir.path()).build())
                 .unwrap();
             assert_eq!(resolved_dir, tmpdir.path().canonicalize().unwrap());
         }
@@ -228,15 +255,21 @@ mod tests {
         #[test]
         fn test_resolve_dir_failure() {
             let target: Option<Target> = None;
-            let resolved_dir = target.as_ref().resolve_dir(&Env::empty());
+            let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+
+            let resolved_dir = target
+                .as_ref()
+                .resolve_dir(&EnvBuilder::new(&mut fs).build());
             assert!(resolved_dir.is_err());
         }
     }
 
     mod package {
         use super::*;
+        use crate::filesystem::physical::PhysicalFilesystem;
         use std::fs;
         use tempfile::tempdir;
+
         #[test]
         fn test_from_str() {
             let package = Package::from("foo");
@@ -257,7 +290,10 @@ mod tests {
             fs::create_dir(&pkgdir).unwrap();
 
             let resolved_dir = package
-                .resolve_dir(&tmpdir.path().canonicalize().unwrap())
+                .resolve_dir(
+                    &tmpdir.path().canonicalize().unwrap(),
+                    &mut PhysicalFilesystem,
+                )
                 .unwrap();
 
             assert_eq!(resolved_dir, pkgdir.canonicalize().unwrap());

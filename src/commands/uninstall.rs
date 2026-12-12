@@ -5,23 +5,17 @@ use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
 use std::fmt::Debug;
 use std::path::Path;
-use std::{fs, io};
 
 impl Command for Uninstall {
-    fn execute<O, E>(self, env: &mut Env<O, E>) -> anyhow::Result<()>
-    where
-        O: io::Write,
-        E: io::Write,
-    {
+    fn execute(self, env: &mut Env) -> anyhow::Result<()> {
         let source = self.source.as_ref().resolve_dir(env)?;
         let target = self.target.as_ref().resolve_dir(env)?;
 
-        for package in resolve_packages(&self.packages, &source)? {
-            writeln!(
-                env.stdout,
+        for package in resolve_packages(&self.packages, &source, env.fs)? {
+            println!(
                 "Uninstalling {}...",
                 package.file_name().expect("Filename exists").display()
-            )?;
+            );
             Self::uninstall_dir(&package, &target, env, false)?;
         }
 
@@ -30,67 +24,54 @@ impl Command for Uninstall {
 }
 
 impl Uninstall {
-    fn uninstall_dir<S, O, E>(
+    fn uninstall_dir<S>(
         source: S,
         target: &Path,
-        env: &mut Env<O, E>,
+        env: &mut Env,
         delete_if_empty: bool,
     ) -> anyhow::Result<()>
     where
         S: AsRef<Path> + Debug,
-        O: io::Write,
-        E: io::Write,
-        E: io::Write,
     {
-        for entry in fs::read_dir(&source)
+        for entry in env
+            .fs
+            .read_dir(source.as_ref())
             .with_context(|| format!("Failed to read source {}", source.as_ref().display()))?
         {
-            match entry {
-                Ok(entry) => {
-                    let source = entry.path();
-                    let mut target = target.to_path_buf();
-                    target.push(source.file_name().expect("Filename exists"));
+            let source = entry.path();
+            let mut target = target.to_path_buf();
+            target.push(source.file_name().expect("Filename exists"));
 
-                    if target.exists() {
-                        if source.is_dir() && target.is_dir() {
-                            Self::uninstall_dir(&source, &target, env, true)?;
-                        } else if let Ok(symlink) = target.read_link()
-                            && symlink == source
-                        {
-                            fs::remove_file(&target).with_context(|| {
-                                format!("Failed to remove {}", target.display())
-                            })?;
-                            writeln!(
-                                env.stdout,
-                                "{} -> {} removed",
-                                target.display(),
-                                source.display()
-                            )?;
-                        } else {
-                            writeln!(
-                                env.stdout,
-                                "{} is not a symlink to {}",
-                                target.display(),
-                                source.display()
-                            )?;
-                        }
-                    }
-                }
-                Err(e) => {
-                    writeln!(env.stderr, "Error while reading directory: {e}")?;
+            if env.fs.exists(&target) {
+                if env.fs.is_dir(source) && env.fs.is_dir(&target) {
+                    Self::uninstall_dir(source, &target, env, true)?;
+                } else if let Ok(symlink) = env.fs.read_link(&target)
+                    && symlink == source
+                {
+                    env.fs
+                        .remove_file(target.as_ref())
+                        .with_context(|| format!("Failed to remove {}", target.display()))?;
+                } else {
+                    eprintln!(
+                        "{} is not a symlink to {}",
+                        target.display(),
+                        source.display()
+                    );
                 }
             }
         }
 
-        if delete_if_empty && target.is_dir()
-            && fs::read_dir(target)
+        if delete_if_empty
+            && env.fs.is_dir(target)
+            && env
+                .fs
+                .read_dir(target)
                 .with_context(|| format!("Failed to read target {}", target.display()))?
-                .next()
-                .is_none()
+                .is_empty()
         {
-            fs::remove_dir(target)
+            env.fs
+                .remove_dir(target)
                 .with_context(|| format!("Failed to remove {}", target.display()))?;
-            writeln!(env.stdout, "{} removed", target.display())?;
         }
 
         Ok(())
@@ -100,13 +81,15 @@ impl Uninstall {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::EnvBuilder;
     use crate::cli::Install;
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Source, Target};
+    use crate::filesystem::physical::PhysicalFilesystem;
+    use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
 
     fn install(srcdir: &Path, targetdir: &Path, path: &str) {
-        let package = path.split('/').next().unwrap();
         let _pkgfile = create_file(srcdir, path, "file content").unwrap();
 
         let source = Source::from(srcdir);
@@ -115,21 +98,24 @@ mod test {
         Install {
             source: Some(source),
             target: Some(target),
-            packages: vec![package.into()],
+            packages: vec![path.split('/').next().unwrap().into()],
         }
-        .execute(&mut Env::empty())
+        .execute(&mut EnvBuilder::new(&mut PhysicalFilesystem).build())
         .unwrap();
     }
 
     #[test]
     fn test_uninstall_deletes_symlink() {
         let root = create_dirs();
+
         install(&root.source, &root.target, "package/package.conf");
+        let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Uninstall {
             source: Some(source),
             target: Some(target),
@@ -138,29 +124,25 @@ mod test {
         .execute(&mut env)
         .unwrap();
 
+        let after = Tree::new(root.root.path()).walk(root.root.path());
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
     #[test]
     fn test_uninstall_deletes_nested_symlink_and_empty_directory() {
         let root = create_dirs();
+
         install(&root.source, &root.target, "package/nested/package.conf");
+        let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Uninstall {
             source: Some(source),
             target: Some(target),
@@ -169,30 +151,26 @@ mod test {
         .execute(&mut env)
         .unwrap();
 
+        let after = Tree::new(root.root.path()).walk(root.root.path());
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
     #[test]
     fn test_uninstall_deletes_nested_symlink_but_not_non_empty_directory() {
         let root = create_dirs();
+
         install(&root.source, &root.target, "package1/nested/package1.conf");
         install(&root.source, &root.target, "package2/nested/package2.conf");
+        let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Uninstall {
             source: Some(source),
             target: Some(target),
@@ -201,30 +179,26 @@ mod test {
         .execute(&mut env)
         .unwrap();
 
+        let after = Tree::new(root.root.path()).walk(root.root.path());
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 
     #[test]
     fn test_uninstall_keeps_non_symlink() {
         let root = create_dirs();
+
         create_file(&root.source, "package/package.conf", "file content").unwrap();
         create_file(&root.target, "package.conf", "existing content").unwrap();
+        let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let source = Source::from(&root.source);
         let target = Target::from(&root.target);
 
-        let mut env = Env::empty();
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = EnvBuilder::new(&mut fs).build();
         Uninstall {
             source: Some(source),
             target: Some(target),
@@ -233,17 +207,10 @@ mod test {
         .execute(&mut env)
         .unwrap();
 
+        let after = Tree::new(root.root.path()).walk(root.root.path());
         assert_snapshot!(format!(
-            "{}\n{}\n{}",
-            env.stdout_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            env.stderr_as_str().replace(
-                root.root.path().canonicalize().unwrap().to_str().unwrap(),
-                ""
-            ),
-            Tree::new(root.root.path()).walk(root.root.path())
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
         ));
     }
 }

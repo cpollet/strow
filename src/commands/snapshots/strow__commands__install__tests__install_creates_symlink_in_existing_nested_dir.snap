@@ -1,11 +1,7 @@
 ---
 source: src/commands/install.rs
-expression: "format!(\"{}\\n{}\\n{}\",\nenv.stdout_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"),\nenv.stderr_as_str().replace(root.root.path().canonicalize().unwrap().to_str().unwrap(),\n\"\"), Tree::new(root.root.path()).walk(root.root.path()))"
+expression: "format!(\"{}\\n{:#?}\", Tree::new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-Installing package...
-/target/nested/package.conf -> /source/package/nested/package.conf created
-
-
 target
  nested
   package.conf -> /source/package/nested/package.conf
@@ -13,3 +9,15 @@ source
  package
   nested
    package.conf : "package.conf contents"
+
+[
+    "test -d source",
+    "ls source/package",
+    "test -e target/nested",
+    "test -d source/package/nested",
+    "mkdir -p target/nested",
+    "ls source/package/nested",
+    "test -e target/nested/package.conf",
+    "test -d source/package/nested/package.conf",
+    "ln -s source/package/nested/package.conf target/nested/package.conf",
+]
