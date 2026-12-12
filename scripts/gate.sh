@@ -111,9 +111,6 @@ gate_coverage() {
   # A total floor only
   cargo llvm-cov --all-features --locked --summary-only \
     --fail-under-lines "$COVERAGE_FLOOR"
-  ret=$?
-  cargo llvm-cov --all-features --locked --html >/dev/null 2>&1
-  return $ret
 }
 
 if [[ $stage == all ]]; then
