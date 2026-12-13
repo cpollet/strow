@@ -1,17 +1,18 @@
 use crate::Env;
 use crate::cli::Install;
 use crate::commands::Command;
+use crate::config::Config;
 use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
 use std::fmt::Debug;
 use std::path::Path;
 
 impl Command for Install {
-    fn execute(self, env: &mut Env) -> anyhow::Result<()> {
+    fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         let source = self.source.as_ref().resolve_dir(env)?;
         let target = self.target.as_ref().resolve_dir(env)?;
 
-        for package in resolve_packages(&self.packages, &source, env.fs)? {
+        for package in resolve_packages(&self.packages, &source, env, config)? {
             println!(
                 "Installing {}...",
                 package.file_name().expect("Filename exists").display()
@@ -54,8 +55,11 @@ impl Install {
                         .context(format!("Failed to create {}", source.display()))?;
                     Self::install_dir(source, &target, env)?;
                 } else {
-                    env.fs.create_symlink(source, &target)
-                        .context(format!("Failed to create symlink {} -> {}", target.display(), source.display()))?;
+                    env.fs.create_symlink(source, &target).context(format!(
+                        "Failed to create symlink {} -> {}",
+                        target.display(),
+                        source.display()
+                    ))?;
                 }
             }
         }
@@ -66,9 +70,9 @@ impl Install {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::EnvBuilder;
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Source, Target};
+    use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -89,7 +93,7 @@ mod tests {
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         assert_snapshot!(format!(
@@ -126,7 +130,7 @@ mod tests {
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         assert_snapshot!(format!(
@@ -157,7 +161,7 @@ mod tests {
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         assert_snapshot!(format!(
@@ -187,7 +191,7 @@ mod tests {
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         assert_snapshot!(format!(
@@ -217,7 +221,7 @@ mod tests {
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         assert_snapshot!(format!(
@@ -246,7 +250,7 @@ mod tests {
             target: Some(target.clone()),
             packages: vec!["package".into()],
         }
-        .execute(&mut EnvBuilder::new(&mut fs).build())
+        .execute(&mut EnvBuilder::new(&mut fs).build(), &Config::default())
         .unwrap();
 
         let mut env = EnvBuilder::new(&mut fs).build();
@@ -255,7 +259,7 @@ mod tests {
             target: Some(target),
             packages: vec!["package".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         assert_snapshot!(format!(

@@ -1,4 +1,5 @@
-use crate::Env;
+use crate::config::Config;
+use crate::env::Env;
 use crate::filesystem::Filesystem;
 use anyhow::{Context, anyhow};
 use clap::Parser;
@@ -81,12 +82,26 @@ impl Package {
         self.package.as_str()
     }
 
-    pub fn resolve_dir(&self, path: &Path, filesystem: &mut dyn Filesystem) -> Option<PathBuf> {
-        let dir = path.join(&self.package);
-        if filesystem.is_dir(path) {
-            Some(dir)
+    pub fn resolve_dirs(&self, path: &Path, env: &Env, config: &Config) -> Vec<PathBuf> {
+        if self.package.starts_with('@') {
+            match config
+                .get_metapackage(&self.package.as_str()[1..])
+                .map(|p| &p.packages)
+            {
+                Some(packages) => packages
+                    .iter()
+                    .map(Package::from)
+                    .flat_map(|p| p.resolve_dirs(path, env, config))
+                    .collect::<Vec<_>>(),
+                None => vec![],
+            }
         } else {
-            None
+            let dir = path.join(&self.package);
+            if env.fs.is_dir(path) {
+                vec![dir]
+            } else {
+                vec![]
+            }
         }
     }
 
@@ -108,8 +123,11 @@ impl Package {
     }
 }
 
-impl From<&str> for Package {
-    fn from(value: &str) -> Self {
+impl<S> From<S> for Package
+where
+    S: Into<String>,
+{
+    fn from(value: S) -> Self {
         Self {
             package: value.into(),
         }
@@ -125,16 +143,16 @@ impl Display for Package {
 pub(crate) fn resolve_packages(
     packages: &[Package],
     source: &Path,
-    filesystem: &mut dyn Filesystem,
+    env: &Env,
+    config: &Config,
 ) -> anyhow::Result<Vec<PathBuf>> {
     let mut package_dirs = Vec::with_capacity(packages.len());
     for package in packages {
-        match package.resolve_dir(source, filesystem) {
-            Some(package_dir) => package_dirs.push(package_dir),
-            None => {
-                return Err(anyhow!(format!("Package {package} does not exist")));
-            }
+        let mut dirs = package.resolve_dirs(source, env, config);
+        if dirs.is_empty() {
+            return Err(anyhow!(format!("Package {package} does not exist")));
         }
+        package_dirs.append(&mut dirs);
     }
     Ok(package_dirs)
 }
@@ -145,7 +163,7 @@ mod tests {
 
     mod source {
         use super::*;
-        use crate::EnvBuilder;
+        use crate::env::EnvBuilder;
         use crate::filesystem::physical::PhysicalFilesystem;
         use crate::filesystem::recording::RecordingFilesystem;
         use tempfile::tempdir;
@@ -215,7 +233,7 @@ mod tests {
 
     mod target {
         use super::*;
-        use crate::EnvBuilder;
+        use crate::env::EnvBuilder;
         use crate::filesystem::physical::PhysicalFilesystem;
         use crate::filesystem::recording::RecordingFilesystem;
         use tempfile::tempdir;
@@ -266,6 +284,8 @@ mod tests {
 
     mod package {
         use super::*;
+        use crate::config::{ConfigBuilder, MetapackageBuilder};
+        use crate::env::EnvBuilder;
         use crate::filesystem::physical::PhysicalFilesystem;
         use std::fs;
         use tempfile::tempdir;
@@ -289,14 +309,63 @@ mod tests {
             let pkgdir = tmpdir.path().join(&package.package);
             fs::create_dir(&pkgdir).unwrap();
 
-            let resolved_dir = package
-                .resolve_dir(
-                    &tmpdir.path().canonicalize().unwrap(),
-                    &mut PhysicalFilesystem,
-                )
-                .unwrap();
+            let mut fs = PhysicalFilesystem;
+            let env = EnvBuilder::new(&mut fs).build();
 
-            assert_eq!(resolved_dir, pkgdir.canonicalize().unwrap());
+            let resolved_dir = package.resolve_dirs(
+                &tmpdir.path().canonicalize().unwrap(),
+                &env,
+                &Config::default(),
+            );
+
+            assert_eq!(resolved_dir, vec![pkgdir.canonicalize().unwrap()]);
+        }
+
+        #[test]
+        #[allow(clippy::similar_names)]
+        fn test_resolve_dir_metapackage_success() {
+            let tmpdir = tempdir().unwrap();
+            let package = Package::from("@foo");
+            let bardir = tmpdir.path().join("bar");
+            fs::create_dir(&bardir).unwrap();
+            let bazdir = tmpdir.path().join("baz");
+            fs::create_dir(&bazdir).unwrap();
+
+            let mut fs = PhysicalFilesystem;
+            let env = EnvBuilder::new(&mut fs).build();
+            let config = ConfigBuilder::default()
+                .add_metapackage(
+                    MetapackageBuilder::new("foo")
+                        .add_package("bar")
+                        .add_package("baz"),
+                )
+                .build();
+
+            let resolved_dir =
+                package.resolve_dirs(&tmpdir.path().canonicalize().unwrap(), &env, &config);
+
+            assert_eq!(
+                resolved_dir,
+                vec![
+                    bardir.canonicalize().unwrap(),
+                    bazdir.canonicalize().unwrap()
+                ]
+            );
+        }
+
+        #[test]
+        fn test_resolve_dir_metapackage_invalid() {
+            let tmpdir = tempdir().unwrap();
+            let package = Package::from("@foo");
+
+            let mut fs = PhysicalFilesystem;
+            let env = EnvBuilder::new(&mut fs).build();
+            let config = Config::default();
+
+            let resolved_dir =
+                package.resolve_dirs(&tmpdir.path().canonicalize().unwrap(), &env, &config);
+
+            assert_eq!(resolved_dir, [] as [PathBuf; 0]);
         }
     }
 }

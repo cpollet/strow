@@ -1,11 +1,12 @@
 use crate::Env;
 use crate::cli::{Gather, Install};
 use crate::commands::Command;
+use crate::config::Config;
 use crate::domain::ResolveDir;
 use anyhow::Context;
 
 impl Command for Gather {
-    fn execute(self, env: &mut Env) -> anyhow::Result<()> {
+    fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         let source = self.source.as_ref().resolve_dir(env)?;
         let target = self.target.as_ref().resolve_dir(env)?;
 
@@ -38,7 +39,7 @@ impl Command for Gather {
             target: self.target,
             packages: vec![self.package],
         }
-        .execute(env)
+        .execute(env, config)
     }
 }
 
@@ -47,9 +48,9 @@ impl Gather {}
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::EnvBuilder;
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::{Package, Source, Target};
+    use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -72,7 +73,7 @@ mod tests {
             package: Package::from("package"),
             files: vec!["package.conf".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         let after = Tree::new(root.root.path()).walk(root.root.path());
@@ -100,7 +101,7 @@ mod tests {
             package: Package::from("package"),
             files: vec!["p".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         let after = Tree::new(root.root.path()).walk(root.root.path());
@@ -129,7 +130,7 @@ mod tests {
             package: Package::from("package"),
             files: vec!["package.conf".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         let after = Tree::new(root.root.path()).walk(root.root.path());
@@ -158,7 +159,7 @@ mod tests {
             package: Package::from("package"),
             files: vec!["p".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         let after = Tree::new(root.root.path()).walk(root.root.path());
@@ -188,7 +189,7 @@ mod tests {
             package: Package::from("package"),
             files: vec!["p/package2.conf".into()],
         }
-        .execute(&mut env)
+        .execute(&mut env, &Config::default())
         .unwrap();
 
         let after = Tree::new(root.root.path()).walk(root.root.path());

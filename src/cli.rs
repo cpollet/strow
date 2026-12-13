@@ -15,6 +15,9 @@ pub struct CliArgs {
     #[clap(short, long)]
     pub verbose: bool,
 
+    #[clap(short, long)]
+    pub config: Option<String>,
+
     #[clap(subcommand)]
     pub command: Commands,
 }

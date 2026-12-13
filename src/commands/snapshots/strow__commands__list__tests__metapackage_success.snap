@@ -1,0 +1,8 @@
+---
+source: src/commands/list.rs
+expression: "format!(\"{:#?}\", fs.records(root.source.canonicalize().unwrap()),)"
+---
+[
+    "ls ",
+    "test -d package",
+]

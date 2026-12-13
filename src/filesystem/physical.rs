@@ -1,5 +1,4 @@
 use crate::filesystem::{Filesystem, Object};
-use anyhow::Context;
 use std::path::{Path, PathBuf};
 use std::{fs, os};
 

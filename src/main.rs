@@ -2,19 +2,22 @@
 #![warn(clippy::pedantic)]
 extern crate core;
 
-use crate::cli::Commands;
+use crate::cli::{CliArgs, Commands};
 use crate::commands::Command;
+use crate::config::Config;
+use crate::env::Env;
 use crate::filesystem::Filesystem;
 use crate::filesystem::logging::LoggingFilesystem;
 use crate::filesystem::physical::PhysicalFilesystem;
 use crate::filesystem::readonly::ReadonlyFilesystem;
-use std::env;
 use std::path::PathBuf;
 use std::process::exit;
 
 mod cli;
 mod commands;
+pub mod config;
 mod domain;
+pub mod env;
 mod filesystem;
 
 fn main() {
@@ -37,12 +40,13 @@ fn main() {
     };
 
     let mut env = Env::from_env(fs.as_mut());
+    let config = read_config(&cli_args).unwrap_or_default();
 
     if let Err(e) = match cli_args.command {
-        Commands::List(list) => list.execute(&mut env),
-        Commands::Install(install) => install.execute(&mut env),
-        Commands::Uninstall(uninstall) => uninstall.execute(&mut env),
-        Commands::Gather(gather) => gather.execute(&mut env),
+        Commands::List(list) => list.execute(&mut env, &config),
+        Commands::Install(install) => install.execute(&mut env, &config),
+        Commands::Uninstall(uninstall) => uninstall.execute(&mut env, &config),
+        Commands::Gather(gather) => gather.execute(&mut env, &config),
     } {
         match e.source() {
             Some(s) => eprintln!("{e}: {s}"),
@@ -53,67 +57,48 @@ fn main() {
     }
 }
 
-pub struct Env<'fs> {
-    pub current_dir: Option<PathBuf>,
-    pub strow_home: Option<PathBuf>,
-    pub home: Option<PathBuf>,
-    pub fs: &'fs mut dyn Filesystem,
-}
-
-impl<'fs> Env<'fs> {
-    fn from_env(fs: &'fs mut dyn Filesystem) -> Self {
-        Self {
-            current_dir: env::current_dir().ok(),
-            strow_home: env::var("STROW_HOME").ok().map(PathBuf::from),
-            home: env::var("HOME").ok().map(PathBuf::from),
-            fs,
-        }
-    }
-}
-
-#[cfg(test)]
-pub struct EnvBuilder<'fs> {
-    pub current_dir: Option<PathBuf>,
-    pub strow_home: Option<PathBuf>,
-    pub home: Option<PathBuf>,
-    pub fs: &'fs mut dyn Filesystem,
-}
-
-#[cfg(test)]
-impl<'fs> EnvBuilder<'fs> {
-    pub fn new(fs: &'fs mut dyn Filesystem) -> Self {
-        Self {
-            current_dir: None,
-            strow_home: None,
-            home: None,
-            fs,
-        }
-    }
-
-    #[must_use]
-    pub fn with_current_dir(mut self, dir: impl Into<PathBuf>) -> Self {
-        self.current_dir = Some(dir.into());
-        self
-    }
-
-    #[must_use]
-    pub fn with_strow_home(mut self, home: impl Into<PathBuf>) -> Self {
-        self.strow_home = Some(home.into());
-        self
-    }
-
-    #[must_use]
-    pub fn with_home(mut self, home: impl Into<PathBuf>) -> Self {
-        self.home = Some(home.into());
-        self
-    }
-
-    fn build(self) -> Env<'fs> {
-        Env {
-            current_dir: self.current_dir,
-            strow_home: self.strow_home,
-            home: self.home,
-            fs: self.fs,
-        }
-    }
+/// Reads the configuration from, in order of priority:
+/// 1. the value passed with the `-c` argument
+/// 2. `${XDG_CONFIG_HOME}/strow/config.yml`
+/// 3. `${HOME}/.config/strow/config.yml` if `${HOME}/.config` is a directory
+/// 4. `${HOME}/.strow.yml`
+///
+/// If no config file can be found, returns `None` unless `-c` was passed. In that case, we exit.
+/// If the config file is invalid, we exit.
+fn read_config(cli_args: &CliArgs) -> Option<Config> {
+    let config_path = cli_args.config.as_ref();
+    config_path
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var("XDG_CONFIG_HOME")
+                .ok()
+                .map(PathBuf::from)
+                .map(|mut path| {
+                    path.push("strow");
+                    path.push("config.yml");
+                    path
+                })
+        })
+        .or_else(|| {
+            std::env::home_dir().map(|mut path| {
+                if path.as_path().join(".config").is_dir() {
+                    path.push(".config");
+                    path.push("strow.yml");
+                } else {
+                    path.push(".strow.yml");
+                }
+                path
+            })
+        })
+        .filter(|path| path.exists() || config_path.is_some())
+        .map(|dir| match config::load_config(&dir) {
+            Ok(config) => config,
+            Err(e) => {
+                match e.source() {
+                    Some(s) => eprintln!("{e}: {s}"),
+                    None => eprintln!("{e}"),
+                }
+                exit(1)
+            }
+        })
 }

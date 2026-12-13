@@ -1,4 +1,5 @@
 use crate::Env;
+use crate::config::Config;
 
 mod gather;
 mod install;
@@ -6,7 +7,7 @@ mod list;
 mod uninstall;
 
 pub trait Command {
-    fn execute(self, env: &mut Env) -> anyhow::Result<()>;
+    fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()>;
 }
 
 #[cfg(test)]
