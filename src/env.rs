@@ -1,3 +1,4 @@
+use crate::config::Config;
 use crate::filesystem::Filesystem;
 use std::env;
 use std::path::PathBuf;
@@ -10,11 +11,25 @@ pub struct Env<'fs> {
 }
 
 impl<'fs> Env<'fs> {
-    pub(crate) fn from_env(fs: &'fs mut dyn Filesystem) -> Self {
+    pub(crate) fn new(fs: &'fs mut dyn Filesystem, config: &Config) -> Self {
+        let strow_home = config
+            .env
+            .strow_home
+            .as_ref()
+            .map(PathBuf::from)
+            .or_else(|| env::var("STROW_HOME").ok().map(PathBuf::from));
+
+        let home = config
+            .env
+            .home
+            .as_ref()
+            .map(PathBuf::from)
+            .or_else(|| env::var("HOME").ok().map(PathBuf::from));
+
         Self {
             current_dir: env::current_dir().ok(),
-            strow_home: env::var("STROW_HOME").ok().map(PathBuf::from),
-            home: env::var("HOME").ok().map(PathBuf::from),
+            strow_home,
+            home,
             fs,
         }
     }

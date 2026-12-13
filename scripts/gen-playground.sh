@@ -11,6 +11,9 @@ echo 'main.lua'> playground/dotfiles/nvim/.config/nvim/lua/main.lua
 
 mkdir -p playground/dotfiles/strow/.config/strow
 echo "
+env:
+  strow_home: playground/dotfiles
+  home: playground/home
 metapackages:
   - name: cli
     packages:

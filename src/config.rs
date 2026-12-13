@@ -22,6 +22,7 @@ where
 
 #[derive(Debug, Default, Deserialize)]
 pub struct Config {
+    pub env: Env,
     pub metapackages: Vec<Metapackage>,
 }
 
@@ -30,6 +31,12 @@ impl Config {
     pub fn get_metapackage(&self, name: &str) -> Option<&Metapackage> {
         self.metapackages.iter().find(|x| x.name == name)
     }
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct Env {
+    pub strow_home: Option<String>,
+    pub home: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -49,6 +56,7 @@ impl ConfigBuilder {
     #[must_use]
     pub fn build(self) -> Config {
         Config {
+            env: Default::default(),
             metapackages: self.metapackages,
         }
     }

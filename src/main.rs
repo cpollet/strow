@@ -39,8 +39,9 @@ fn main() {
         }
     };
 
-    let mut env = Env::from_env(fs.as_mut());
     let config = read_config(&cli_args).unwrap_or_default();
+
+    let mut env = Env::new(fs.as_mut(), &config);
 
     if let Err(e) = match cli_args.command {
         Commands::List(list) => list.execute(&mut env, &config),
