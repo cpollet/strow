@@ -61,6 +61,10 @@ pub struct Uninstall {
     #[clap(short, long)]
     pub target: Option<Target>,
 
+    /// Scan target and delete links to file not existing in source anymore
+    #[clap(short, long)]
+    pub full: bool,
+
     pub packages: Vec<Package>,
 }
 
