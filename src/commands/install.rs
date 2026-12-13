@@ -4,7 +4,6 @@ use crate::commands::Command;
 use crate::config::Config;
 use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
-use std::fmt::Debug;
 use std::path::Path;
 
 impl Command for Install {
@@ -25,14 +24,11 @@ impl Command for Install {
 }
 
 impl Install {
-    fn install_dir<S>(source: S, target: &Path, env: &mut Env) -> anyhow::Result<()>
-    where
-        S: AsRef<Path> + Debug,
-    {
+    fn install_dir(source: &Path, target: &Path, env: &mut Env) -> anyhow::Result<()> {
         for entry in env
             .fs
-            .read_dir(source.as_ref())
-            .with_context(|| format!("Failed to read source {}", source.as_ref().display()))?
+            .read_dir(source)
+            .with_context(|| format!("Failed to read source {}", source.display()))?
         {
             let source = entry.path();
             let mut target = target.to_path_buf();
@@ -40,8 +36,10 @@ impl Install {
 
             if env.fs.exists(&target) {
                 if env.fs.is_dir(source) && env.fs.is_dir(&target) {
-                    Self::install_dir(source, &target, env)?;
-                } else if let Ok(symlink) = env.fs.read_link(&target)
+                    return Self::install_dir(source, &target, env);
+                }
+
+                if let Ok(symlink) = env.fs.read_link(&target)
                     && symlink == source
                 {
                     // nothing
@@ -53,16 +51,17 @@ impl Install {
                     env.fs
                         .create_dir(&target)
                         .context(format!("Failed to create {}", source.display()))?;
-                    Self::install_dir(source, &target, env)?;
-                } else {
-                    env.fs.create_symlink(source, &target).context(format!(
-                        "Failed to create symlink {} -> {}",
-                        target.display(),
-                        source.display()
-                    ))?;
+                    return Self::install_dir(source, &target, env);
                 }
+
+                env.fs.create_symlink(source, &target).context(format!(
+                    "Failed to create symlink {} -> {}",
+                    target.display(),
+                    source.display()
+                ))?;
             }
         }
+
         Ok(())
     }
 }
@@ -70,7 +69,7 @@ impl Install {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::tests::{Tree, create_dirs, create_file};
+    use crate::commands::tests::{Tree, assert_result, create_dirs, create_file};
     use crate::domain::{Source, Target};
     use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
@@ -96,11 +95,7 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        assert_snapshot!(format!(
-            "{}\n{:#?}",
-            Tree::new(root.root.path()).walk(root.root.path()),
-            fs.records(root.root.path().canonicalize().unwrap()),
-        ));
+        assert_result!(root.root, fs);
     }
 
     #[test]
@@ -133,11 +128,7 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        assert_snapshot!(format!(
-            "{}\n{:#?}",
-            Tree::new(root.root.path()).walk(root.root.path()),
-            fs.records(root.root.path().canonicalize().unwrap()),
-        ));
+        assert_result!(root.root, fs);
     }
 
     #[test]
@@ -164,11 +155,7 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        assert_snapshot!(format!(
-            "{}\n{:#?}",
-            Tree::new(root.root.path()).walk(root.root.path()),
-            fs.records(root.root.path().canonicalize().unwrap()),
-        ));
+        assert_result!(root.root, fs);
     }
 
     #[test]
@@ -194,11 +181,7 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        assert_snapshot!(format!(
-            "{}\n{:#?}",
-            Tree::new(root.root.path()).walk(root.root.path()),
-            fs.records(root.root.path().canonicalize().unwrap()),
-        ));
+        assert_result!(root.root, fs);
     }
 
     #[test]
@@ -224,11 +207,7 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        assert_snapshot!(format!(
-            "{}\n{:#?}",
-            Tree::new(root.root.path()).walk(root.root.path()),
-            fs.records(root.root.path().canonicalize().unwrap()),
-        ));
+        assert_result!(root.root, fs);
     }
 
     #[test]
@@ -262,10 +241,6 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        assert_snapshot!(format!(
-            "{}\n{:#?}",
-            Tree::new(root.root.path()).walk(root.root.path()),
-            fs.records(root.root.path().canonicalize().unwrap()),
-        ));
+        assert_result!(root.root, fs);
     }
 }

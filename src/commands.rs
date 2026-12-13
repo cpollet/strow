@@ -1,6 +1,7 @@
 use crate::Env;
 use crate::config::Config;
 
+mod check;
 mod gather;
 mod install;
 mod list;
@@ -17,6 +18,18 @@ pub mod tests {
     use std::{fs, io};
     use tempfile::{TempDir, tempdir};
 
+    macro_rules! assert_result {
+        ($path:expr, $fs:expr) => {
+            assert_snapshot!(format!(
+                "{}\n{:#?}",
+                Tree::new($path.path()).walk($path.path()),
+                $fs.records($path.path().canonicalize().unwrap()),
+            ));
+        };
+    }
+
+    pub(crate) use assert_result;
+
     pub fn create_dirs() -> Dirs {
         let root = tempdir().unwrap();
         let source = root.path().join("source");
@@ -27,8 +40,8 @@ pub mod tests {
 
         Dirs {
             root,
-            source,
-            target,
+            source: source.canonicalize().unwrap(),
+            target: target.canonicalize().unwrap(),
         }
     }
 
@@ -100,7 +113,6 @@ pub mod tests {
                         target = entry
                             .path()
                             .read_link()
-                            .and_then(|p| p.canonicalize())
                             .unwrap()
                             .strip_prefix(&self.root)
                             .unwrap()

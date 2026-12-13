@@ -32,6 +32,8 @@ pub enum Commands {
     Uninstall(Uninstall),
     /// Gathers files into a package
     Gather(Gather),
+    /// Checks (and optionally clean) invalid symlinks
+    Check(Check),
 }
 
 #[derive(Debug, Clone, Parser)]
@@ -73,4 +75,17 @@ pub struct Gather {
     pub package: Package,
 
     pub files: Vec<PathBuf>,
+}
+
+#[derive(Debug, Clone, Parser)]
+pub struct Check {
+    #[clap(short, long)]
+    pub source: Option<Source>,
+
+    #[clap(short, long)]
+    pub target: Option<Target>,
+
+    /// Automatically delete invalid symlinks
+    #[clap(short, long)]
+    pub clean: bool,
 }

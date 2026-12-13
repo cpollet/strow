@@ -28,6 +28,8 @@ pub trait Filesystem {
 
     fn is_dir(&self, path: &Path) -> bool;
 
+    fn is_symlink(&self, path: &Path) -> bool;
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>>;
 
     fn read_link(&self, path: &Path) -> anyhow::Result<PathBuf>;

@@ -12,6 +12,10 @@ impl Filesystem for NoopFilesystem {
         true
     }
 
+    fn is_symlink(&self, _path: &Path) -> bool {
+        false
+    }
+
     fn read_dir(&self, _path: &Path) -> anyhow::Result<Vec<Object>> {
         Ok(Vec::default())
     }

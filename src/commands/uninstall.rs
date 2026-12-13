@@ -4,7 +4,6 @@ use crate::commands::Command;
 use crate::config::Config;
 use crate::domain::{ResolveDir, resolve_packages};
 use anyhow::Context;
-use std::fmt::Debug;
 use std::path::Path;
 
 impl Command for Uninstall {
@@ -25,19 +24,16 @@ impl Command for Uninstall {
 }
 
 impl Uninstall {
-    fn uninstall_dir<S>(
-        source: S,
+    fn uninstall_dir(
+        source: &Path,
         target: &Path,
         env: &mut Env,
         delete_if_empty: bool,
-    ) -> anyhow::Result<()>
-    where
-        S: AsRef<Path> + Debug,
-    {
+    ) -> anyhow::Result<()> {
         for entry in env
             .fs
-            .read_dir(source.as_ref())
-            .with_context(|| format!("Failed to read source {}", source.as_ref().display()))?
+            .read_dir(source)
+            .with_context(|| format!("Failed to read source {}", source.display()))?
         {
             let source = entry.path();
             let mut target = target.to_path_buf();

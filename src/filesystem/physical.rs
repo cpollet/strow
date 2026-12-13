@@ -13,6 +13,10 @@ impl Filesystem for PhysicalFilesystem {
         path.is_dir()
     }
 
+    fn is_symlink(&self, path: &Path) -> bool {
+        path.is_symlink()
+    }
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
         let mut objects = Vec::new();
 

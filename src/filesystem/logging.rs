@@ -27,6 +27,10 @@ where
         self.inner.is_dir(path)
     }
 
+    fn is_symlink(&self, path: &Path) -> bool {
+        self.inner.is_symlink(path)
+    }
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
         self.inner.read_dir(path)
     }

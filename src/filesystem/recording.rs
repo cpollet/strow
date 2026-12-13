@@ -61,6 +61,14 @@ where
                             .display()
                     )
                 }
+                Record::IsSymlink(path) => {
+                    format!(
+                        "test -L {}",
+                        path.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display()
+                    )
+                }
                 Record::CreateSymlink(from, to) => {
                     format!(
                         "ln -s {} {}",
@@ -128,6 +136,13 @@ where
             .borrow_mut()
             .push(Record::IsDir(path.to_path_buf()));
         self.inner.is_dir(path)
+    }
+
+    fn is_symlink(&self, path: &Path) -> bool {
+        self.records
+            .borrow_mut()
+            .push(Record::IsSymlink(path.to_path_buf()));
+        self.inner.is_symlink(path)
     }
 
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
@@ -199,6 +214,7 @@ pub enum Record {
     ReadDir(PathBuf),
     ReadLink(PathBuf),
     IsDir(PathBuf),
+    IsSymlink(PathBuf),
     CreateSymlink(PathBuf, PathBuf),
     RemoveFile(PathBuf),
     RemoveDir(PathBuf),

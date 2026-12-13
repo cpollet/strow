@@ -1,0 +1,23 @@
+---
+source: src/commands/check.rs
+expression: "format!(\"{}\\n{:#?}\", Tree::new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+source
+ package
+  .config
+
+[
+    "ls target",
+    "test -d target/.config",
+    "ls target/.config",
+    "test -d target/.config/package.conf",
+    "test -L target/.config/package.conf",
+    "ls -l target/.config/package.conf",
+    "test -e source/package/.config/package.conf",
+    "rm target/.config/package.conf",
+    "test -d target/.config/package.conf",
+    "test -d target/.config",
+    "ls target/.config",
+    "rmdir target/.config",
+]
