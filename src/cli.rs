@@ -28,6 +28,8 @@ pub enum Commands {
     List(List),
     /// Install packages
     Install(Install),
+    /// Reinstall packages, i.e. executes a `delete -f` followed by an `install`
+    Reinstall(Reinstall),
     /// Uninstall packages
     Uninstall(Uninstall),
     /// Gathers files into a package
@@ -44,6 +46,17 @@ pub struct List {
 
 #[derive(Debug, Clone, Parser)]
 pub struct Install {
+    #[clap(short, long)]
+    pub source: Option<Source>,
+
+    #[clap(short, long)]
+    pub target: Option<Target>,
+
+    pub packages: Vec<Package>,
+}
+
+#[derive(Debug, Clone, Parser)]
+pub struct Reinstall {
     #[clap(short, long)]
     pub source: Option<Source>,
 

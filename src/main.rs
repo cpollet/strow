@@ -45,6 +45,7 @@ fn main() {
     if let Err(e) = match cli_args.command {
         Commands::List(list) => list.execute(&mut env, &config),
         Commands::Install(install) => install.execute(&mut env, &config),
+        Commands::Reinstall(reinstall) => reinstall.execute(&mut env, &config),
         Commands::Uninstall(uninstall) => uninstall.execute(&mut env, &config),
         Commands::Gather(gather) => gather.execute(&mut env, &config),
         Commands::Check(check) => check.execute(&mut env, &config),

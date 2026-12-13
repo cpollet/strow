@@ -1,0 +1,54 @@
+---
+source: src/commands/reinstall.rs
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+ config
+  kept.conf -> /source/package/config/kept.conf
+  package.conf -> /source/package/config/package.conf
+source
+ package
+  config
+   kept.conf : "file content"
+
+target
+ config
+  kept.conf -> /source/package/config/kept.conf
+source
+ package
+  config
+   kept.conf : "file content"
+
+[
+    "test -d source",
+    "ls source/package",
+    "test -e target/config",
+    "test -d source/package/config",
+    "test -d target/config",
+    "ls source/package/config",
+    "test -e target/config/kept.conf",
+    "test -d source/package/config/kept.conf",
+    "ls -l target/config/kept.conf",
+    "rm target/config/kept.conf",
+    "test -d target/config",
+    "ls target/config",
+    "ls target",
+    "test -d target/config",
+    "ls target/config",
+    "test -d target/config/package.conf",
+    "test -L target/config/package.conf",
+    "ls -l target/config/package.conf",
+    "test -e source/package/config/package.conf",
+    "rm target/config/package.conf",
+    "ls target/config",
+    "rmdir target/config",
+    "test -d source",
+    "ls source/package",
+    "test -e target/config",
+    "test -d source/package/config",
+    "mkdir -p target/config",
+    "ls source/package/config",
+    "test -e target/config/kept.conf",
+    "test -d source/package/config/kept.conf",
+    "ln -s source/package/config/kept.conf target/config/kept.conf",
+]

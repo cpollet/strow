@@ -333,8 +333,8 @@ mod test {
     fn test_uninstall_removes_symlink_to_missing_source_files() {
         let root = create_dirs();
 
-        create_file(&root.source, "package/.config/package.conf", "file content").unwrap();
-        create_file(&root.source, "other/.config/other.conf", "file content").unwrap();
+        create_file(&root.source, "package/config/package.conf", "file content").unwrap();
+        create_file(&root.source, "other/config/other.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = EnvBuilder::new(&mut fs).build();
@@ -346,8 +346,8 @@ mod test {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        fs::remove_file(root.source.as_path().join("package/.config/package.conf")).unwrap();
-        fs::remove_file(root.source.as_path().join("other/.config/other.conf")).unwrap();
+        fs::remove_file(root.source.as_path().join("package/config/package.conf")).unwrap();
+        fs::remove_file(root.source.as_path().join("other/config/other.conf")).unwrap();
 
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
@@ -373,7 +373,7 @@ mod test {
     fn test_uninstall_removes_symlink_to_missing_source_files_and_empty_directories() {
         let root = create_dirs();
 
-        create_file(&root.source, "package/.config/package.conf", "file content").unwrap();
+        create_file(&root.source, "package/config/package.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = EnvBuilder::new(&mut fs).build();
@@ -385,7 +385,7 @@ mod test {
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        fs::remove_file(root.source.as_path().join("package/.config/package.conf")).unwrap();
+        fs::remove_file(root.source.as_path().join("package/config/package.conf")).unwrap();
 
         let before = Tree::new(root.root.path()).walk(root.root.path());
 

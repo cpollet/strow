@@ -5,6 +5,7 @@ mod check;
 mod gather;
 mod install;
 mod list;
+mod reinstall;
 mod uninstall;
 
 pub trait Command {
