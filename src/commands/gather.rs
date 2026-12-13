@@ -2,18 +2,14 @@ use crate::Env;
 use crate::cli::{Gather, Install};
 use crate::commands::Command;
 use crate::config::Config;
-use crate::domain::ResolveDir;
 use anyhow::Context;
 
 impl Command for Gather {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let source = self.source.as_ref().resolve_dir(env)?;
-        let target = self.target.as_ref().resolve_dir(env)?;
-
-        let package_dir = self.package.ensure_dir(&source, env.fs)?;
+        let package_dir = self.package.ensure_dir(&env.strow_home, env.fs)?;
 
         for file in &self.files {
-            let from = target.join(file);
+            let from = env.home.join(file);
             let to = package_dir.join(file);
 
             let mut can_move = true;
@@ -35,8 +31,6 @@ impl Command for Gather {
         }
 
         Install {
-            source: self.source,
-            target: self.target,
             packages: vec![self.package],
         }
         .execute(env, config)
@@ -49,8 +43,7 @@ impl Gather {}
 mod tests {
     use super::*;
     use crate::commands::tests::{Tree, create_dirs, create_file};
-    use crate::domain::{Package, Source, Target};
-    use crate::env::EnvBuilder;
+    use crate::domain::Package;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -62,14 +55,9 @@ mod tests {
         create_file(&root.target, "package.conf", "package.conf content").unwrap();
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Gather {
-            source: Some(source),
-            target: Some(target),
             package: Package::from("package"),
             files: vec!["package.conf".into()],
         }
@@ -90,14 +78,9 @@ mod tests {
         create_file(&root.target, "p/package.conf", "package.conf content").unwrap();
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Gather {
-            source: Some(source),
-            target: Some(target),
             package: Package::from("package"),
             files: vec!["p".into()],
         }
@@ -119,14 +102,9 @@ mod tests {
         create_file(&root.source, "package/package.conf", "existing").unwrap();
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Gather {
-            source: Some(source),
-            target: Some(target),
             package: Package::from("package"),
             files: vec!["package.conf".into()],
         }
@@ -148,14 +126,9 @@ mod tests {
         create_file(&root.source, "package/p/package.conf", "existing").unwrap();
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Gather {
-            source: Some(source),
-            target: Some(target),
             package: Package::from("package"),
             files: vec!["p".into()],
         }
@@ -178,14 +151,9 @@ mod tests {
         create_file(&root.source, "package/p/package1.conf", "existing").unwrap();
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Gather {
-            source: Some(source),
-            target: Some(target),
             package: Package::from("package"),
             files: vec!["p/package2.conf".into()],
         }

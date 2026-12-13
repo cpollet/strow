@@ -1,4 +1,4 @@
-use crate::domain::{Package, Source, Target};
+use crate::domain::Package;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -17,6 +17,12 @@ pub struct CliArgs {
 
     #[clap(short, long)]
     pub config: Option<String>,
+
+    #[clap(short, long)]
+    pub source: Option<PathBuf>,
+
+    #[clap(short, long)]
+    pub target: Option<PathBuf>,
 
     #[clap(subcommand)]
     pub command: Commands,
@@ -39,41 +45,20 @@ pub enum Commands {
 }
 
 #[derive(Debug, Clone, Parser)]
-pub struct List {
-    #[clap(short, long)]
-    pub source: Option<Source>,
-}
+pub struct List;
 
 #[derive(Debug, Clone, Parser)]
 pub struct Install {
-    #[clap(short, long)]
-    pub source: Option<Source>,
-
-    #[clap(short, long)]
-    pub target: Option<Target>,
-
     pub packages: Vec<Package>,
 }
 
 #[derive(Debug, Clone, Parser)]
 pub struct Reinstall {
-    #[clap(short, long)]
-    pub source: Option<Source>,
-
-    #[clap(short, long)]
-    pub target: Option<Target>,
-
     pub packages: Vec<Package>,
 }
 
 #[derive(Debug, Clone, Parser)]
 pub struct Uninstall {
-    #[clap(short, long)]
-    pub source: Option<Source>,
-
-    #[clap(short, long)]
-    pub target: Option<Target>,
-
     /// Scan target and delete links to file not existing in source anymore
     #[clap(short, long)]
     pub full: bool,
@@ -83,12 +68,6 @@ pub struct Uninstall {
 
 #[derive(Debug, Clone, Parser)]
 pub struct Gather {
-    #[clap(short, long)]
-    pub source: Option<Source>,
-
-    #[clap(short, long)]
-    pub target: Option<Target>,
-
     pub package: Package,
 
     pub files: Vec<PathBuf>,
@@ -96,12 +75,6 @@ pub struct Gather {
 
 #[derive(Debug, Clone, Parser)]
 pub struct Check {
-    #[clap(short, long)]
-    pub source: Option<Source>,
-
-    #[clap(short, long)]
-    pub target: Option<Target>,
-
     /// Automatically delete invalid symlinks
     #[clap(short, long)]
     pub clean: bool,

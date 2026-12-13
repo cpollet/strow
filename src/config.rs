@@ -56,7 +56,7 @@ impl ConfigBuilder {
     #[must_use]
     pub fn build(self) -> Config {
         Config {
-            env: Default::default(),
+            env: Env::default(),
             metapackages: self.metapackages,
         }
     }

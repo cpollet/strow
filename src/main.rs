@@ -41,7 +41,21 @@ fn main() {
 
     let config = read_config(&cli_args).unwrap_or_default();
 
-    let mut env = Env::new(fs.as_mut(), &config);
+    let mut env = match Env::new(
+        fs.as_mut(),
+        &config,
+        cli_args.source.clone(),
+        cli_args.target.clone(),
+    ) {
+        Ok(env) => env,
+        Err(e) => {
+            match e.source() {
+                Some(s) => eprintln!("{e}: {s}"),
+                None => eprintln!("{e}"),
+            }
+            exit(1)
+        }
+    };
 
     if let Err(e) = match cli_args.command {
         Commands::List(list) => list.execute(&mut env, &config),

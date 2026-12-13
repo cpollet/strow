@@ -1,33 +1,48 @@
 use crate::config::Config;
 use crate::filesystem::Filesystem;
+use anyhow::anyhow;
 use std::env;
 use std::path::PathBuf;
 
 pub struct Env<'fs> {
-    pub current_dir: Option<PathBuf>,
-    pub strow_home: Option<PathBuf>,
-    pub home: Option<PathBuf>,
+    pub strow_home: PathBuf,
+    pub home: PathBuf,
     pub fs: &'fs mut dyn Filesystem,
 }
 
 impl<'fs> Env<'fs> {
-    pub(crate) fn new(fs: &'fs mut dyn Filesystem, config: &Config) -> Self {
-        let strow_home = config
-            .env
-            .strow_home
-            .as_ref()
-            .map(PathBuf::from)
-            .or_else(|| env::var("STROW_HOME").ok().map(PathBuf::from));
+    pub(crate) fn new(
+        fs: &'fs mut dyn Filesystem,
+        config: &Config,
+        source: Option<PathBuf>,
+        target: Option<PathBuf>,
+    ) -> anyhow::Result<Self> {
+        let strow_home = source
+            .or_else(|| config.env.strow_home.as_ref().map(PathBuf::from))
+            .or_else(|| env::var("STROW_HOME").ok().map(PathBuf::from))
+            .or_else(|| env::current_dir().ok())
+            .and_then(|s| s.canonicalize().ok())
+            .ok_or(anyhow!("Could not determine source directory."))?;
 
-        let home = config
-            .env
-            .home
-            .as_ref()
-            .map(PathBuf::from)
-            .or_else(|| env::var("HOME").ok().map(PathBuf::from));
+        let home = target
+            .or_else(|| config.env.home.as_ref().map(PathBuf::from))
+            .or_else(env::home_dir)
+            .and_then(|s| s.canonicalize().ok())
+            .ok_or(anyhow!("Could not determine target directory."))?;
 
+        Ok(Self {
+            strow_home,
+            home,
+            fs,
+        })
+    }
+
+    pub(crate) fn new_static_paths(
+        fs: &'fs mut dyn Filesystem,
+        strow_home: PathBuf,
+        home: PathBuf,
+    ) -> Self {
         Self {
-            current_dir: env::current_dir().ok(),
             strow_home,
             home,
             fs,
@@ -36,48 +51,39 @@ impl<'fs> Env<'fs> {
 }
 
 #[cfg(test)]
-pub struct EnvBuilder<'fs> {
-    pub current_dir: Option<PathBuf>,
-    pub strow_home: Option<PathBuf>,
-    pub home: Option<PathBuf>,
-    pub fs: &'fs mut dyn Filesystem,
-}
+mod tests {
+    use super::*;
+    use crate::filesystem::noop::NoopFilesystem;
+    use tempfile::tempdir;
 
-#[cfg(test)]
-impl<'fs> EnvBuilder<'fs> {
-    pub fn new(fs: &'fs mut dyn Filesystem) -> Self {
-        Self {
-            current_dir: None,
-            strow_home: None,
-            home: None,
-            fs,
-        }
+    #[test]
+    fn test_new_from_params() {
+        let source = tempdir().unwrap();
+        let target = tempdir().unwrap();
+
+        let mut fs = NoopFilesystem;
+        let config = Config::default();
+        let env = Env::new(
+            &mut fs,
+            &config,
+            Some(PathBuf::from(source.path())),
+            Some(PathBuf::from(target.path())),
+        )
+        .unwrap();
+        assert_eq!(env.strow_home, source.path().canonicalize().unwrap());
+        assert_eq!(env.home, target.path().canonicalize().unwrap());
     }
 
-    #[must_use]
-    pub fn with_current_dir(mut self, dir: impl Into<PathBuf>) -> Self {
-        self.current_dir = Some(dir.into());
-        self
-    }
+    #[test]
+    fn test_new_from_env() {
+        let mut fs = NoopFilesystem;
+        let config = Config::default();
 
-    #[must_use]
-    pub fn with_strow_home(mut self, home: impl Into<PathBuf>) -> Self {
-        self.strow_home = Some(home.into());
-        self
-    }
-
-    #[must_use]
-    pub fn with_home(mut self, home: impl Into<PathBuf>) -> Self {
-        self.home = Some(home.into());
-        self
-    }
-
-    pub(crate) fn build(self) -> Env<'fs> {
-        Env {
-            current_dir: self.current_dir,
-            strow_home: self.strow_home,
-            home: self.home,
-            fs: self.fs,
-        }
+        let env = Env::new(&mut fs, &config, None, None).unwrap();
+        assert_eq!(
+            env.strow_home,
+            env::current_dir().unwrap().canonicalize().unwrap()
+        );
+        assert_eq!(env.home, env::home_dir().unwrap().canonicalize().unwrap());
     }
 }

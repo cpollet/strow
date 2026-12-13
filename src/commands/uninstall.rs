@@ -2,26 +2,24 @@ use crate::Env;
 use crate::cli::Uninstall;
 use crate::commands::Command;
 use crate::config::Config;
-use crate::domain::{ResolveDir, resolve_packages};
+use crate::domain::resolve_packages;
+use crate::filesystem::Filesystem;
 use anyhow::Context;
 use std::path::{Path, PathBuf};
 
 impl Command for Uninstall {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let source = self.source.as_ref().resolve_dir(env)?;
-        let target = self.target.as_ref().resolve_dir(env)?;
-
-        let packages = resolve_packages(&self.packages, &source, env, config)?;
+        let packages = resolve_packages(&self.packages, &env.strow_home, env, config)?;
         for package in &packages {
             println!(
                 "Uninstalling {}...",
                 package.file_name().expect("Filename exists").display()
             );
-            Self::uninstall_dir(package, &target, env, false)?;
+            Self::uninstall_dir(package, &env.home, env.fs, false)?;
         }
 
         if self.full {
-            return Self::uninstall_full(&source, &target, &packages, env);
+            return Self::uninstall_full(&env.strow_home, &env.home, &packages, env.fs);
         }
 
         Ok(())
@@ -32,11 +30,10 @@ impl Uninstall {
     fn uninstall_dir(
         source: &Path,
         target: &Path,
-        env: &mut Env,
+        fs: &mut dyn Filesystem,
         delete_if_empty: bool,
     ) -> anyhow::Result<()> {
-        for entry in env
-            .fs
+        for entry in fs
             .read_dir(source)
             .with_context(|| format!("Failed to read source {}", source.display()))?
         {
@@ -44,14 +41,13 @@ impl Uninstall {
             let mut target = target.to_path_buf();
             target.push(source.file_name().expect("Filename exists"));
 
-            if env.fs.exists(&target) {
-                if env.fs.is_dir(source) && env.fs.is_dir(&target) {
-                    Self::uninstall_dir(source, &target, env, true)?;
-                } else if let Ok(symlink) = env.fs.read_link(&target)
+            if fs.exists(&target) {
+                if fs.is_dir(source) && fs.is_dir(&target) {
+                    Self::uninstall_dir(source, &target, fs, true)?;
+                } else if let Ok(symlink) = fs.read_link(&target)
                     && symlink == source
                 {
-                    env.fs
-                        .remove_file(target.as_ref())
+                    fs.remove_file(target.as_ref())
                         .with_context(|| format!("Failed to remove {}", target.display()))?;
                 } else {
                     eprintln!(
@@ -64,15 +60,13 @@ impl Uninstall {
         }
 
         if delete_if_empty
-            && env.fs.is_dir(target)
-            && env
-                .fs
+            && fs.is_dir(target)
+            && fs
                 .read_dir(target)
                 .with_context(|| format!("Failed to read target {}", target.display()))?
                 .is_empty()
         {
-            env.fs
-                .remove_dir(target)
+            fs.remove_dir(target)
                 .with_context(|| format!("Failed to remove {}", target.display()))?;
         }
 
@@ -83,9 +77,9 @@ impl Uninstall {
         source: &Path,
         target: &Path,
         packages: &[PathBuf],
-        env: &mut Env,
+        fs: &mut dyn Filesystem,
     ) -> anyhow::Result<()> {
-        let invalid_symlinks = Self::collect_invalid_symlinks(source, target, env)?;
+        let invalid_symlinks = Self::collect_invalid_symlinks(source, target, fs)?;
 
         for (from, to) in &invalid_symlinks {
             for package in packages {
@@ -93,20 +87,17 @@ impl Uninstall {
                     continue;
                 }
 
-                env.fs
-                    .remove_file(from)
+                fs.remove_file(from)
                     .context(format!("Could not remove symlink {}", to.display()))?;
 
                 if let Some(parent) = from.parent()
                     && parent != target
-                    && env
-                        .fs
+                    && fs
                         .read_dir(parent)
                         .context(format!("Could not read {}", to.display()))?
                         .is_empty()
                 {
-                    env.fs
-                        .remove_dir(parent)
+                    fs.remove_dir(parent)
                         .context(format!("Could not remove {}", to.display()))?;
                 }
             }
@@ -118,22 +109,21 @@ impl Uninstall {
     fn collect_invalid_symlinks(
         source: &Path,
         target: &Path,
-        env: &Env,
+        fs: &mut dyn Filesystem,
     ) -> anyhow::Result<Vec<(PathBuf, PathBuf)>> {
         let mut paths = Vec::new();
-        for entry in env
-            .fs
+        for entry in fs
             .read_dir(target)
             .with_context(|| format!("Failed to read target {}", target.display()))?
         {
             let target = entry.path();
 
-            if env.fs.is_dir(target) {
-                paths.append(&mut Self::collect_invalid_symlinks(source, target, env)?);
-            } else if env.fs.is_symlink(target) {
-                match env.fs.read_link(target) {
+            if fs.is_dir(target) {
+                paths.append(&mut Self::collect_invalid_symlinks(source, target, fs)?);
+            } else if fs.is_symlink(target) {
+                match fs.read_link(target) {
                     Ok(link) => {
-                        if link.starts_with(source) && !env.fs.exists(&link) {
+                        if link.starts_with(source) && !fs.exists(&link) {
                             paths.push((target.to_path_buf(), link));
                         }
                     }
@@ -152,8 +142,6 @@ mod test {
     use super::*;
     use crate::cli::Install;
     use crate::commands::tests::{Tree, create_dirs, create_file};
-    use crate::domain::{Source, Target};
-    use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -162,18 +150,12 @@ mod test {
     fn install(srcdir: &Path, targetdir: &Path, path: &str) {
         let _pkgfile = create_file(srcdir, path, "file content").unwrap();
 
-        let source = Source::from(srcdir);
-        let target = Target::from(targetdir);
-
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = Env::new_static_paths(&mut fs, srcdir.into(), targetdir.into());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec![path.split('/').next().unwrap().into()],
         }
-        .execute(
-            &mut EnvBuilder::new(&mut PhysicalFilesystem).build(),
-            &Config::default(),
-        )
+        .execute(&mut env, &Config::default())
         .unwrap();
     }
 
@@ -184,14 +166,9 @@ mod test {
         install(&root.source, &root.target, "package/package.conf");
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
             full: false,
         }
@@ -212,14 +189,9 @@ mod test {
         install(&root.source, &root.target, "package/nested/package.conf");
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
             full: false,
         }
@@ -241,14 +213,9 @@ mod test {
         install(&root.source, &root.target, "package2/nested/package2.conf");
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package1".into()],
             full: false,
         }
@@ -270,14 +237,9 @@ mod test {
         create_file(&root.target, "package.conf", "existing content").unwrap();
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
             full: false,
         }
@@ -298,10 +260,8 @@ mod test {
         create_file(&root.source, "package/package.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -312,10 +272,8 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
             full: false,
         }
@@ -337,10 +295,8 @@ mod test {
         create_file(&root.source, "other/config/other.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into(), "other".into()],
         }
         .execute(&mut env, &Config::default())
@@ -352,10 +308,8 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
             full: true,
         }
@@ -376,10 +330,8 @@ mod test {
         create_file(&root.source, "package/config/package.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -390,10 +342,8 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
         Uninstall {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
             full: true,
         }

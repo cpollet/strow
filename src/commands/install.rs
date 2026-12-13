@@ -2,21 +2,19 @@ use crate::Env;
 use crate::cli::Install;
 use crate::commands::Command;
 use crate::config::Config;
-use crate::domain::{ResolveDir, resolve_packages};
+use crate::domain::resolve_packages;
+use crate::filesystem::Filesystem;
 use anyhow::Context;
 use std::path::Path;
 
 impl Command for Install {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let source = self.source.as_ref().resolve_dir(env)?;
-        let target = self.target.as_ref().resolve_dir(env)?;
-
-        for package in resolve_packages(&self.packages, &source, env, config)? {
+        for package in resolve_packages(&self.packages, &env.strow_home, env, config)? {
             println!(
                 "Installing {}...",
                 package.file_name().expect("Filename exists").display()
             );
-            Self::install_dir(&package, &target, env)?;
+            Self::install_dir(&package, &env.home, env.fs)?;
         }
 
         Ok(())
@@ -24,9 +22,8 @@ impl Command for Install {
 }
 
 impl Install {
-    fn install_dir(source: &Path, target: &Path, env: &mut Env) -> anyhow::Result<()> {
-        for entry in env
-            .fs
+    fn install_dir(source: &Path, target: &Path, fs: &mut dyn Filesystem) -> anyhow::Result<()> {
+        for entry in fs
             .read_dir(source)
             .with_context(|| format!("Failed to read source {}", source.display()))?
         {
@@ -34,12 +31,12 @@ impl Install {
             let mut target = target.to_path_buf();
             target.push(source.file_name().expect("Filename exists"));
 
-            if env.fs.exists(&target) {
-                if env.fs.is_dir(source) && env.fs.is_dir(&target) {
-                    return Self::install_dir(source, &target, env);
+            if fs.exists(&target) {
+                if fs.is_dir(source) && fs.is_dir(&target) {
+                    return Self::install_dir(source, &target, fs);
                 }
 
-                if let Ok(symlink) = env.fs.read_link(&target)
+                if let Ok(symlink) = fs.read_link(&target)
                     && symlink == source
                 {
                     // nothing
@@ -47,14 +44,13 @@ impl Install {
                     eprintln!("{} already exists", target.display());
                 }
             } else {
-                if env.fs.is_dir(source) {
-                    env.fs
-                        .create_dir(&target)
+                if fs.is_dir(source) {
+                    fs.create_dir(&target)
                         .context(format!("Failed to create {}", source.display()))?;
-                    return Self::install_dir(source, &target, env);
+                    return Self::install_dir(source, &target, fs);
                 }
 
-                env.fs.create_symlink(source, &target).context(format!(
+                fs.create_symlink(source, &target).context(format!(
                     "Failed to create symlink {} -> {}",
                     target.display(),
                     source.display()
@@ -70,8 +66,6 @@ impl Install {
 mod tests {
     use super::*;
     use crate::commands::tests::{Tree, assert_result, create_dirs, create_file};
-    use crate::domain::{Source, Target};
-    use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -82,14 +76,9 @@ mod tests {
 
         create_file(&root.source, "package/package.conf", "package.conf content").unwrap();
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -115,14 +104,9 @@ mod tests {
         )
         .unwrap();
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -142,14 +126,9 @@ mod tests {
         .unwrap();
         create_file(&root.target, "package.conf", "existing file contents").unwrap();
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -168,14 +147,9 @@ mod tests {
         )
         .unwrap();
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -194,14 +168,9 @@ mod tests {
         )
         .unwrap();
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -220,22 +189,16 @@ mod tests {
         )
         .unwrap();
 
-        let source = Source::from(&root.source);
-        let target = Target::from(&root.target);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source.clone()),
-            target: Some(target.clone()),
             packages: vec!["package".into()],
         }
-        .execute(&mut EnvBuilder::new(&mut fs).build(), &Config::default())
+        .execute(&mut env, &Config::default())
         .unwrap();
 
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(source),
-            target: Some(target),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())

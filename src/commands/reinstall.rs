@@ -6,16 +6,12 @@ use crate::config::Config;
 impl Command for Reinstall {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         Uninstall {
-            source: self.source.clone(),
-            target: self.target.clone(),
             full: true,
             packages: self.packages.clone(),
         }
         .execute(env, config)?;
 
         Install {
-            source: self.source,
-            target: self.target,
             packages: self.packages,
         }
         .execute(env, config)
@@ -27,8 +23,6 @@ mod test {
     use super::*;
     use crate::cli::Install;
     use crate::commands::tests::{Tree, create_dirs, create_file};
-    use crate::domain::{Source, Target};
-    use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -42,10 +36,8 @@ mod test {
         create_file(&root.source, "package/config/kept.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -56,10 +48,8 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Reinstall {
-            source: Some(Source::from(&root.source)),
-            target: Some(Target::from(&root.target)),
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())

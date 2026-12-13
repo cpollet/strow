@@ -2,16 +2,13 @@ use crate::Env;
 use crate::cli::List;
 use crate::commands::Command;
 use crate::config::Config;
-use crate::domain::ResolveDir;
 
 impl Command for List {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let source = self.source.as_ref().resolve_dir(env)?;
-
         config.metapackages.iter().for_each(|m| {
             println!("{}", m.name);
         });
-        for entry in env.fs.read_dir(&source)? {
+        for entry in env.fs.read_dir(&env.strow_home)? {
             if env.fs.is_dir(entry.path()) {
                 println!(
                     "{}",
@@ -33,8 +30,6 @@ mod tests {
     use super::*;
     use crate::commands::tests::{create_dirs, create_file};
     use crate::config::{ConfigBuilder, MetapackageBuilder};
-    use crate::domain::Source;
-    use crate::env::EnvBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -44,15 +39,9 @@ mod tests {
         let root = create_dirs();
         create_file(&root.source, "package/file.conf", "file content").unwrap();
 
-        let source = Source::from(&root.source);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
-        List {
-            source: Some(source),
-        }
-        .execute(&mut env, &Config::default())
-        .unwrap();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        List.execute(&mut env, &Config::default()).unwrap();
 
         // todo test me
         assert_snapshot!(format!(
@@ -66,10 +55,8 @@ mod tests {
         let root = create_dirs();
         create_file(&root.source, "package/file.conf", "file content").unwrap();
 
-        let source = Source::from(&root.source);
-
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = EnvBuilder::new(&mut fs).build();
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         let config = ConfigBuilder::default()
             .add_metapackage(
                 MetapackageBuilder::new("foo")
@@ -78,11 +65,7 @@ mod tests {
             )
             .build();
 
-        List {
-            source: Some(source),
-        }
-        .execute(&mut env, &config)
-        .unwrap();
+        List.execute(&mut env, &config).unwrap();
 
         // todo test me
         assert_snapshot!(format!(
