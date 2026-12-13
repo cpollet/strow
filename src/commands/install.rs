@@ -54,7 +54,8 @@ impl Install {
                         .context(format!("Failed to create {}", source.display()))?;
                     Self::install_dir(source, &target, env)?;
                 } else {
-                    env.fs.create_symlink(source, &target)?;
+                    env.fs.create_symlink(source, &target)
+                        .context(format!("Failed to create symlink {} -> {}", target.display(), source.display()))?;
                 }
             }
         }

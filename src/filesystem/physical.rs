@@ -7,7 +7,7 @@ pub struct PhysicalFilesystem;
 
 impl Filesystem for PhysicalFilesystem {
     fn exists(&self, path: &Path) -> bool {
-        path.exists()
+        path.is_symlink() || path.exists()
     }
 
     fn is_dir(&self, path: &Path) -> bool {
@@ -48,24 +48,12 @@ impl Filesystem for PhysicalFilesystem {
 
     #[cfg(not(target_os = "windows"))]
     fn create_symlink(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {
-        os::unix::fs::symlink(from, to).with_context(|| {
-            format!(
-                "Failed to create symlink {} -> {}",
-                from.display(),
-                to.display()
-            )
-        })
+        Ok(os::unix::fs::symlink(from, to)?)
     }
 
     #[cfg(target_os = "windows")]
     fn create_symlink(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {
-        os::windows::fs::symlink_file(&from, &to).with_context(|| {
-            format!(
-                "Failed to create symlink {} -> {}",
-                from.display(),
-                to.display()
-            )
-        })
+        Ok(os::windows::fs::symlink_file(&from, &to)?)
     }
 
     fn remove_file(&mut self, path: &Path) -> anyhow::Result<()> {
