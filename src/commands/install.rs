@@ -52,15 +52,15 @@ impl Install {
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    return Self::install_dir(source, &target, depth + 1, fs);
-                }
-
-                if let Ok(symlink) = fs.read_link(&target)
-                    && symlink == source
-                {
-                    // nothing
+                    Self::install_dir(source, &target, depth + 1, fs)?;
                 } else {
-                    eprintln!("{} already exists", target.display());
+                    if let Ok(symlink) = fs.read_link(&target)
+                        && symlink == source
+                    {
+                        // nothing
+                    } else {
+                        eprintln!("{} already exists", target.display());
+                    }
                 }
             } else if fs.is_dir(source) {
                 if depth > 0
