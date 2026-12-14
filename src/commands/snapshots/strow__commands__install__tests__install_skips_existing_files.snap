@@ -10,8 +10,10 @@ source
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
     "ls source/package",
     "test -e target/package.conf",
     "test -d source/package/package.conf",
     "ls -l target/package.conf",
+    "test -f source/package/strow.d/post-install",
 ]

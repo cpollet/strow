@@ -12,6 +12,7 @@ source
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
     "ls source/package",
     "test -e target/nested",
     "test -d source/package/nested",
@@ -20,4 +21,5 @@ source
     "test -e target/nested/package.conf",
     "test -d source/package/nested/package.conf",
     "ln -s source/package/nested/package.conf target/nested/package.conf",
+    "test -f source/package/strow.d/post-install",
 ]

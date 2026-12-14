@@ -21,6 +21,7 @@ source
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/pre-uninstall",
     "ls source/package",
     "test -e target/config",
     "test -d source/package/config",
@@ -32,6 +33,7 @@ source
     "rm target/config/kept.conf",
     "test -d target/config",
     "ls target/config",
+    "test -f source/package/strow.d/post-uninstall",
     "ls target",
     "test -d target/config",
     "ls target/config",
@@ -43,6 +45,7 @@ source
     "ls target/config",
     "rmdir target/config",
     "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
     "ls source/package",
     "test -e target/config",
     "test -d source/package/config",
@@ -51,4 +54,5 @@ source
     "test -e target/config/kept.conf",
     "test -d source/package/config/kept.conf",
     "ln -s source/package/config/kept.conf target/config/kept.conf",
+    "test -f source/package/strow.d/post-install",
 ]

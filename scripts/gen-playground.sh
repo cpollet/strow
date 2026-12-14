@@ -23,16 +23,41 @@ metapackages:
       - zsh
 " > playground/dotfiles/strow/.config/strow/config.yml
 
-echo "
-tmux
-zsh
-" > playground/dotfiles/term
-
 mkdir -p playground/dotfiles/tmux/.config/tmux
 echo 'tmux.conf' > playground/dotfiles/tmux/.config/tmux/tmux.conf
 
 mkdir -p playground/dotfiles/zsh
 echo '.zshrc' > playground/dotfiles/zsh/.zshrc
+echo -n 'my-secret-password' > playground/dotfiles/zsh/.password
+mkdir -p playground/dotfiles/zsh/strow.d
+gpg \
+  --passphrase password \
+  --pinentry-mode loopback \
+  --batch \
+  --cipher-algo AES256 \
+  --output playground/dotfiles/zsh/strow.d/.password.gpg \
+  --symmetric playground/dotfiles/zsh/.password
+rm playground/dotfiles/zsh/.password
+echo "#!/usr/bin/env bash
+echo \"from: \$(pwd) to \$1\"
+echo \"password is 'password'\"
+echo \"hit enter to continue to decrypt\"
+read
+gpg --output .password --decrypt strow.d/.password.gpg
+chmod 600 .password
+" > playground/dotfiles/zsh/strow.d/pre-install
+echo -e "#!/usr/bin/env bash\necho \"from: \$(pwd) to \$1\"" > playground/dotfiles/zsh/strow.d/post-install
+echo -e "#!/usr/bin/env bash\necho \"from: \$(pwd) to \$1\"" > playground/dotfiles/zsh/strow.d/pre-uninstall
+echo -e "#!/usr/bin/env bash
+echo \"from: \$(pwd) to \$1\"
+rm -f .password
+" > playground/dotfiles/zsh/strow.d/post-uninstall
+chmod +x playground/dotfiles/zsh/strow.d/*
+
+echo "
+tmux
+zsh
+" > playground/dotfiles/term
 
 mkdir -p playground/home/.config/htop
 echo 'htoprc' > playground/home/.config/htop/htoprc

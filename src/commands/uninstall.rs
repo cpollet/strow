@@ -6,16 +6,29 @@ use crate::domain::resolve_packages;
 use crate::filesystem::Filesystem;
 use anyhow::Context;
 use std::path::{Path, PathBuf};
+use std::process;
 
 impl Command for Uninstall {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         let packages = resolve_packages(&self.packages, &env.strow_home, env, config)?;
         for package in &packages {
-            println!(
-                "Uninstalling {}...",
-                package.file_name().expect("Filename exists").display()
-            );
+            println!("Uninstalling {}...", package.display());
+
+            let pre_uninstall = package.as_path().join("strow.d").join("pre-uninstall");
+            if env.fs.is_file(&pre_uninstall) {
+                println!("Execute {}", pre_uninstall.display());
+                let mut command = process::Command::new(pre_uninstall);
+                let _ = command.current_dir(package).arg(&env.home).status();
+            }
+
             Self::uninstall_dir(package, &env.home, env.fs, false)?;
+
+            let post_uninstall = package.as_path().join("strow.d").join("post-uninstall");
+            if env.fs.is_file(&post_uninstall) {
+                println!("Execute {}", post_uninstall.display());
+                let mut command = process::Command::new(post_uninstall);
+                let _ = command.current_dir(package).arg(&env.home).status();
+            }
         }
 
         if self.full {

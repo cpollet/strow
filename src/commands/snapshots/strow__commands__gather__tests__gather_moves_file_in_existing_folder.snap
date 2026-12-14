@@ -26,6 +26,7 @@ source
     "test -e source/package/p/package2.conf",
     "mv target/p/package2.conf source/package/p/package2.conf",
     "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",
@@ -37,4 +38,5 @@ source
     "test -e target/p/package1.conf",
     "test -d source/package/p/package1.conf",
     "ls -l target/p/package1.conf",
+    "test -f source/package/strow.d/post-install",
 ]

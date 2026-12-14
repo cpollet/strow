@@ -1,0 +1,40 @@
+---
+source: src/commands/install.rs
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+ nested
+  strow.d
+   package.conf -> /source/package/nested/strow.d/package.conf
+ package.conf -> /source/package/package.conf
+source
+ package
+  strow.d
+   ignored : "ignored contents"
+  nested
+   strow.d
+    package.conf : "package.conf contents"
+  package.conf : "package.conf contents"
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
+    "ls source/package",
+    "test -e target/strow.d",
+    "test -d source/package/strow.d",
+    "test -e target/nested",
+    "test -d source/package/nested",
+    "mkdir -p target/nested",
+    "ls source/package/nested",
+    "test -e target/nested/strow.d",
+    "test -d source/package/nested/strow.d",
+    "mkdir -p target/nested/strow.d",
+    "ls source/package/nested/strow.d",
+    "test -e target/nested/strow.d/package.conf",
+    "test -d source/package/nested/strow.d/package.conf",
+    "ln -s source/package/nested/strow.d/package.conf target/nested/strow.d/package.conf",
+    "test -e target/package.conf",
+    "test -d source/package/package.conf",
+    "ln -s source/package/package.conf target/package.conf",
+    "test -f source/package/strow.d/post-install",
+]

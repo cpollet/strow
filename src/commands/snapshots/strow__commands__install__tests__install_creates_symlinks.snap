@@ -12,6 +12,7 @@ source
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
     "ls source/package",
     "test -e target/package2.conf",
     "test -d source/package/package2.conf",
@@ -19,4 +20,5 @@ source
     "test -e target/package1.conf",
     "test -d source/package/package1.conf",
     "ln -s source/package/package1.conf target/package1.conf",
+    "test -f source/package/strow.d/post-install",
 ]

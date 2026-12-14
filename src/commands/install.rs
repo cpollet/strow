@@ -6,15 +6,28 @@ use crate::domain::resolve_packages;
 use crate::filesystem::Filesystem;
 use anyhow::Context;
 use std::path::Path;
+use std::process;
 
 impl Command for Install {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        for package in resolve_packages(&self.packages, &env.strow_home, env, config)? {
-            println!(
-                "Installing {}...",
-                package.file_name().expect("Filename exists").display()
-            );
-            Self::install_dir(&package, &env.home, env.fs)?;
+        for package in &resolve_packages(&self.packages, &env.strow_home, env, config)? {
+            println!("Installing {}...", package.display());
+
+            let pre_install = package.as_path().join("strow.d").join("pre-install");
+            if env.fs.is_file(&pre_install) {
+                println!("Execute {}", pre_install.display());
+                let mut command = process::Command::new(pre_install);
+                let _ = command.current_dir(package).arg(&env.home).status();
+            }
+
+            Self::install_dir(package, &env.home, 0, env.fs)?;
+
+            let post_install = package.as_path().join("strow.d").join("post-install");
+            if env.fs.is_file(&post_install) {
+                println!("Execute {}", post_install.display());
+                let mut command = process::Command::new(post_install);
+                let _ = command.current_dir(package).arg(&env.home).status();
+            }
         }
 
         Ok(())
@@ -22,18 +35,24 @@ impl Command for Install {
 }
 
 impl Install {
-    fn install_dir(source: &Path, target: &Path, fs: &mut dyn Filesystem) -> anyhow::Result<()> {
-        for entry in fs
+    fn install_dir(
+        source: &Path,
+        target: &Path,
+        depth: usize,
+        fs: &mut dyn Filesystem,
+    ) -> anyhow::Result<()> {
+        let entries = fs
             .read_dir(source)
-            .with_context(|| format!("Failed to read source {}", source.display()))?
-        {
+            .with_context(|| format!("Failed to read source {}", source.display()))?;
+
+        for entry in &entries {
             let source = entry.path();
             let mut target = target.to_path_buf();
             target.push(source.file_name().expect("Filename exists"));
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    return Self::install_dir(source, &target, fs);
+                    return Self::install_dir(source, &target, depth + 1, fs);
                 }
 
                 if let Ok(symlink) = fs.read_link(&target)
@@ -43,13 +62,18 @@ impl Install {
                 } else {
                     eprintln!("{} already exists", target.display());
                 }
-            } else {
-                if fs.is_dir(source) {
+            } else if fs.is_dir(source) {
+                if depth > 0
+                    || source
+                        .file_name()
+                        .is_some_and(|filename| filename != "strow.d")
+                {
                     fs.create_dir(&target)
                         .context(format!("Failed to create {}", source.display()))?;
-                    return Self::install_dir(source, &target, fs);
-                }
 
+                    Self::install_dir(source, &target, depth + 1, fs)?;
+                }
+            } else {
                 fs.create_symlink(source, &target).context(format!(
                     "Failed to create symlink {} -> {}",
                     target.display(),
@@ -197,6 +221,34 @@ mod tests {
         .execute(&mut env, &Config::default())
         .unwrap();
 
+        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        Install {
+            packages: vec!["package".into()],
+        }
+        .execute(&mut env, &Config::default())
+        .unwrap();
+
+        assert_result!(root.root, fs);
+    }
+
+    #[test]
+    fn test_install_reports_skips_strow_d_directory_in_package_root() {
+        let root = create_dirs();
+        create_file(
+            &root.source,
+            "package/package.conf",
+            "package.conf contents",
+        )
+        .unwrap();
+        create_file(&root.source, "package/strow.d/ignored", "ignored contents").unwrap();
+        create_file(
+            &root.source,
+            "package/nested/strow.d/package.conf",
+            "package.conf contents",
+        )
+        .unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
         Install {
             packages: vec!["package".into()],

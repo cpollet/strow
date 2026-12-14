@@ -14,5 +14,7 @@ source
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/pre-uninstall",
     "ls source/package",
+    "test -f source/package/strow.d/post-uninstall",
 ]
