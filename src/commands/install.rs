@@ -11,22 +11,52 @@ use std::process;
 impl Command for Install {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         for package in &resolve_packages(&self.packages, &env.strow_home, env, config)? {
-            println!("Installing {}...", package.display());
+            println!(
+                "Installing {}...",
+                package.file_name().expect("has a name").display()
+            );
 
-            let pre_install = package.as_path().join("strow.d").join("pre-install");
-            if env.fs.is_file(&pre_install) {
-                println!("Execute {}", pre_install.display());
-                let mut command = process::Command::new(pre_install);
-                let _ = command.current_dir(package).arg(&env.home).status();
+            let script = package.as_path().join("strow.d").join("pre-install");
+            if env.fs.is_file(&script) {
+                println!("execute {}", script.display());
+                let mut command = process::Command::new(&script);
+                match command.current_dir(package).arg(&env.home).status() {
+                    Ok(status) => {
+                        if !status.success() {
+                            println!(
+                                "{} returned non-zero status code, skipping package",
+                                script.display()
+                            );
+                            continue;
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!(
+                            "Could not execute {}, skipping package: {}",
+                            script.display(),
+                            e
+                        );
+                        continue;
+                    }
+                }
             }
 
             Self::install_dir(package, &env.home, 0, env.fs)?;
 
-            let post_install = package.as_path().join("strow.d").join("post-install");
-            if env.fs.is_file(&post_install) {
-                println!("Execute {}", post_install.display());
-                let mut command = process::Command::new(post_install);
-                let _ = command.current_dir(package).arg(&env.home).status();
+            let script = package.as_path().join("strow.d").join("post-install");
+            if env.fs.is_file(&script) {
+                println!("execute {}", script.display());
+                let mut command = process::Command::new(&script);
+                match command.current_dir(package).arg(&env.home).status() {
+                    Ok(status) => {
+                        if !status.success() {
+                            eprintln!("{} returned non-zero status code", script.display());
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("Could not execute {}: {}", script.display(), e);
+                    }
+                }
             }
         }
 
