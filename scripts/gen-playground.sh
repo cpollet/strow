@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-rm -rf playground/dotfiles
-rm -rf playground/home
+rm -rf playground
 
 mkdir -p playground/dotfiles/dircolors/.config
 echo 'dircolor' > playground/dotfiles/dircolors/.config/dircolors
