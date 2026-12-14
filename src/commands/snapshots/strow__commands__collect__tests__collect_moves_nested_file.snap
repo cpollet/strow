@@ -1,35 +1,34 @@
 ---
-source: src/commands/gather.rs
+source: src/commands/collect.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target
  p
   package.conf : "package.conf content"
 source
- package
-  p
-   package.conf : "existing"
 
 target
  p
-  package.conf : "package.conf content"
+  package.conf -> /source/package/p/package.conf
 source
  package
   p
-   package.conf : "existing"
+   package.conf : "package.conf content"
 
 [
+    "mkdir -p source/package",
     "test -e target/p",
     "test -e source/package/p",
+    "mv target/p source/package/p",
     "test -d source/package",
     "test -f source/package/strow.d/pre-install",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",
-    "test -d target/p",
+    "mkdir -p target/p",
     "ls source/package/p",
     "test -e target/p/package.conf",
     "test -d source/package/p/package.conf",
-    "ls -l target/p/package.conf",
+    "ln -s source/package/p/package.conf target/p/package.conf",
     "test -f source/package/strow.d/post-install",
 ]

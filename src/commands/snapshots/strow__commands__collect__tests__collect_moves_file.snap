@@ -1,5 +1,5 @@
 ---
-source: src/commands/gather.rs
+source: src/commands/collect.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target

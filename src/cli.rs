@@ -38,8 +38,8 @@ pub enum Commands {
     Reinstall(Reinstall),
     /// Uninstall packages
     Uninstall(Uninstall),
-    /// Gathers files into a package
-    Gather(Gather),
+    /// Collects files into a package
+    Collect(Collect),
     /// Checks (and optionally clean) invalid symlinks
     Check(Check),
 }
@@ -67,7 +67,7 @@ pub struct Uninstall {
 }
 
 #[derive(Debug, Clone, Parser)]
-pub struct Gather {
+pub struct Collect {
     pub package: Package,
 
     pub files: Vec<PathBuf>,

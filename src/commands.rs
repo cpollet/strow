@@ -2,7 +2,7 @@ use crate::Env;
 use crate::config::Config;
 
 mod check;
-mod gather;
+mod collect;
 mod install;
 mod list;
 mod reinstall;

@@ -1,10 +1,10 @@
 use crate::Env;
-use crate::cli::{Gather, Install};
+use crate::cli::{Collect, Install};
 use crate::commands::Command;
 use crate::config::Config;
 use anyhow::Context;
 
-impl Command for Gather {
+impl Command for Collect {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         let package_dir = self.package.ensure_dir(&env.strow_home, env.fs)?;
 
@@ -37,7 +37,7 @@ impl Command for Gather {
     }
 }
 
-impl Gather {}
+impl Collect {}
 
 #[cfg(test)]
 mod tests {
@@ -49,7 +49,7 @@ mod tests {
     use insta::assert_snapshot;
 
     #[test]
-    fn test_gather_moves_file() {
+    fn test_collect_moves_file() {
         let root = create_dirs();
 
         create_file(&root.target, "package.conf", "package.conf content").unwrap();
@@ -57,7 +57,7 @@ mod tests {
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
-        Gather {
+        Collect {
             package: Package::from("package"),
             files: vec!["package.conf".into()],
         }
@@ -72,7 +72,7 @@ mod tests {
     }
 
     #[test]
-    fn test_gather_moves_nested_file() {
+    fn test_collect_moves_nested_file() {
         let root = create_dirs();
 
         create_file(&root.target, "p/package.conf", "package.conf content").unwrap();
@@ -80,7 +80,7 @@ mod tests {
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
-        Gather {
+        Collect {
             package: Package::from("package"),
             files: vec!["p".into()],
         }
@@ -95,7 +95,7 @@ mod tests {
     }
 
     #[test]
-    fn test_gather_skips_existing_file() {
+    fn test_collect_skips_existing_file() {
         let root = create_dirs();
 
         create_file(&root.target, "package.conf", "package.conf content").unwrap();
@@ -104,7 +104,7 @@ mod tests {
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
-        Gather {
+        Collect {
             package: Package::from("package"),
             files: vec!["package.conf".into()],
         }
@@ -119,7 +119,7 @@ mod tests {
     }
 
     #[test]
-    fn test_gather_skips_existing_folder() {
+    fn test_collect_skips_existing_folder() {
         let root = create_dirs();
 
         create_file(&root.target, "p/package.conf", "package.conf content").unwrap();
@@ -128,7 +128,7 @@ mod tests {
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
-        Gather {
+        Collect {
             package: Package::from("package"),
             files: vec!["p".into()],
         }
@@ -143,7 +143,7 @@ mod tests {
     }
 
     #[test]
-    fn test_gather_moves_file_in_existing_folder() {
+    fn test_collect_moves_file_in_existing_folder() {
         let root = create_dirs();
 
         create_file(&root.target, "p/package1.conf", "package1.conf content").unwrap();
@@ -153,7 +153,7 @@ mod tests {
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
-        Gather {
+        Collect {
             package: Package::from("package"),
             files: vec!["p/package2.conf".into()],
         }

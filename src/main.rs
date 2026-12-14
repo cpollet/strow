@@ -62,7 +62,7 @@ fn main() {
         Commands::Install(install) => install.execute(&mut env, &config),
         Commands::Reinstall(reinstall) => reinstall.execute(&mut env, &config),
         Commands::Uninstall(uninstall) => uninstall.execute(&mut env, &config),
-        Commands::Gather(gather) => gather.execute(&mut env, &config),
+        Commands::Collect(collect) => collect.execute(&mut env, &config),
         Commands::Check(check) => check.execute(&mut env, &config),
     } {
         match e.source() {
