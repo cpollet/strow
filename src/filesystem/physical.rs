@@ -13,6 +13,10 @@ impl Filesystem for PhysicalFilesystem {
         path.is_dir()
     }
 
+    fn is_file(&self, path: &Path) -> bool {
+        path.is_file() && !path.is_symlink()
+    }
+
     fn is_symlink(&self, path: &Path) -> bool {
         path.is_symlink()
     }
@@ -39,6 +43,10 @@ impl Filesystem for PhysicalFilesystem {
         }
 
         Ok(objects)
+    }
+
+    fn read_file(&self, path: &Path) -> anyhow::Result<String> {
+        Ok(fs::read_to_string(path)?)
     }
 
     fn read_link(&self, path: &Path) -> anyhow::Result<PathBuf> {

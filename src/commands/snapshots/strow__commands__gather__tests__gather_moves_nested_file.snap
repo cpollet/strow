@@ -20,7 +20,7 @@ source
     "test -e target/p",
     "test -e source/package/p",
     "mv target/p source/package/p",
-    "test -d source",
+    "test -d source/package",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",

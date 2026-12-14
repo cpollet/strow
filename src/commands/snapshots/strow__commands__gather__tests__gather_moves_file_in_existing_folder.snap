@@ -25,7 +25,7 @@ source
     "test -e target/p/package2.conf",
     "test -e source/package/p/package2.conf",
     "mv target/p/package2.conf source/package/p/package2.conf",
-    "test -d source",
+    "test -d source/package",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",

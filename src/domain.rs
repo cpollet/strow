@@ -31,7 +31,19 @@ impl Package {
             }
         } else {
             let dir = path.join(&self.package);
-            if fs.is_dir(path) { vec![dir] } else { vec![] }
+            if fs.is_dir(&dir) {
+                vec![dir]
+            } else if fs.is_file(&dir) {
+                fs.read_file(&dir)
+                    .ok()
+                    .unwrap_or_default()
+                    .split('\n')
+                    .map(str::trim)
+                    .map(|p| path.join(p))
+                    .collect::<Vec<_>>()
+            } else {
+                vec![]
+            }
         }
     }
 
@@ -144,6 +156,35 @@ mod tests {
                         .add_package("baz"),
                 )
                 .build();
+
+            let resolved_dir =
+                package.resolve_dirs(&tmpdir.path().canonicalize().unwrap(), &fs, &config);
+
+            assert_eq!(
+                resolved_dir,
+                vec![
+                    bardir.canonicalize().unwrap(),
+                    bazdir.canonicalize().unwrap()
+                ]
+            );
+        }
+
+        #[test]
+        #[allow(clippy::similar_names)]
+        fn test_resolve_dir_metapackage_as_file_success() {
+            let tmpdir = tempdir().unwrap();
+
+            let package = Package::from("foo");
+            fs::write(tmpdir.path().join("foo"), "bar\nbaz").unwrap();
+
+            let bardir = tmpdir.path().join("bar");
+            fs::create_dir(&bardir).unwrap();
+
+            let bazdir = tmpdir.path().join("baz");
+            fs::create_dir(&bazdir).unwrap();
+
+            let fs = PhysicalFilesystem;
+            let config = ConfigBuilder::default().build();
 
             let resolved_dir =
                 package.resolve_dirs(&tmpdir.path().canonicalize().unwrap(), &fs, &config);

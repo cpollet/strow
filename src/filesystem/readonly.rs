@@ -18,12 +18,20 @@ where
         self.0.is_dir(path)
     }
 
+    fn is_file(&self, path: &Path) -> bool {
+        self.0.is_file(path)
+    }
+
     fn is_symlink(&self, path: &Path) -> bool {
         self.0.is_symlink(path)
     }
 
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
         self.0.read_dir(path)
+    }
+
+    fn read_file(&self, path: &Path) -> anyhow::Result<String> {
+        self.0.read_file(path)
     }
 
     fn read_link(&self, path: &Path) -> anyhow::Result<PathBuf> {

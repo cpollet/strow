@@ -23,6 +23,11 @@ metapackages:
       - zsh
 " > playground/dotfiles/strow/.config/strow/config.yml
 
+echo "
+tmux
+zsh
+" > playground/dotfiles/term
+
 mkdir -p playground/dotfiles/tmux/.config/tmux
 echo 'tmux.conf' > playground/dotfiles/tmux/.config/tmux/tmux.conf
 

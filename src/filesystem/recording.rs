@@ -20,6 +20,7 @@ impl<F> Records for RecordingFilesystem<F>
 where
     F: Filesystem,
 {
+    #[allow(clippy::too_many_lines)]
     fn records<P>(&self, prefix: P) -> Vec<String>
     where
         P: AsRef<Path>,
@@ -45,6 +46,14 @@ where
                             .display()
                     )
                 }
+                Record::ReadFile(path) => {
+                    format!(
+                        "cat {}",
+                        path.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display()
+                    )
+                }
                 Record::ReadLink(path) => {
                     format!(
                         "ls -l {}",
@@ -56,6 +65,14 @@ where
                 Record::IsDir(path) => {
                     format!(
                         "test -d {}",
+                        path.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display()
+                    )
+                }
+                Record::IsFile(path) => {
+                    format!(
+                        "test -f {}",
                         path.strip_prefix(prefix)
                             .expect("path must start with prefix")
                             .display()
@@ -138,6 +155,13 @@ where
         self.inner.is_dir(path)
     }
 
+    fn is_file(&self, path: &Path) -> bool {
+        self.records
+            .borrow_mut()
+            .push(Record::IsFile(path.to_path_buf()));
+        self.inner.is_file(path)
+    }
+
     fn is_symlink(&self, path: &Path) -> bool {
         self.records
             .borrow_mut()
@@ -150,6 +174,13 @@ where
             .borrow_mut()
             .push(Record::ReadDir(path.to_path_buf()));
         self.inner.read_dir(path)
+    }
+
+    fn read_file(&self, path: &Path) -> anyhow::Result<String> {
+        self.records
+            .borrow_mut()
+            .push(Record::ReadFile(path.to_path_buf()));
+        self.inner.read_file(path)
     }
 
     fn read_link(&self, path: &Path) -> anyhow::Result<PathBuf> {
@@ -212,11 +243,40 @@ pub enum Record {
     Exists(PathBuf),
     CreateDir(PathBuf),
     ReadDir(PathBuf),
+    ReadFile(PathBuf),
     ReadLink(PathBuf),
     IsDir(PathBuf),
+    IsFile(PathBuf),
     IsSymlink(PathBuf),
     CreateSymlink(PathBuf, PathBuf),
     RemoveFile(PathBuf),
     RemoveDir(PathBuf),
     Rename(PathBuf, PathBuf),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::filesystem::noop::NoopFilesystem;
+    use insta::assert_snapshot;
+
+    #[test]
+    fn test_records() {
+        let mut fs = RecordingFilesystem::from(NoopFilesystem);
+
+        fs.exists(Path::new("path"));
+        fs.is_dir(Path::new("path"));
+        fs.is_file(Path::new("path"));
+        fs.is_symlink(Path::new("path"));
+        let _ = fs.read_dir(Path::new("path"));
+        let _ = fs.read_file(Path::new("path"));
+        let _ = fs.read_link(Path::new("path"));
+        let _ = fs.create_dir(Path::new("path"));
+        let _ = fs.create_symlink(Path::new("from"), Path::new("to"));
+        let _ = fs.remove_file(Path::new("path"));
+        let _ = fs.remove_dir(Path::new("path"));
+        let _ = fs.rename(Path::new("from"), Path::new("to"));
+
+        assert_snapshot!(format!("{:#?}", fs.records("")));
+    }
 }

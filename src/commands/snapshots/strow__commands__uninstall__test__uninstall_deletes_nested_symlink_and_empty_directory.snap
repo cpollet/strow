@@ -17,7 +17,7 @@ source
    package.conf : "file content"
 
 [
-    "test -d source",
+    "test -d source/package",
     "ls source/package",
     "test -e target/nested",
     "test -d source/package/nested",

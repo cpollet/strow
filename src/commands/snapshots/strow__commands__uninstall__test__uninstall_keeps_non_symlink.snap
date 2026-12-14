@@ -15,7 +15,7 @@ source
   package.conf : "file content"
 
 [
-    "test -d source",
+    "test -d source/package",
     "ls source/package",
     "test -e target/package.conf",
     "test -d source/package/package.conf",

@@ -22,7 +22,7 @@ source
   config
 
 [
-    "test -d source",
+    "test -d source/package",
     "ls source/package",
     "test -e target/config",
     "test -d source/package/config",

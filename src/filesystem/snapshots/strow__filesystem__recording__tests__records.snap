@@ -1,0 +1,18 @@
+---
+source: src/filesystem/recording.rs
+expression: "format!(\"{:#?}\", fs.records(\"\"))"
+---
+[
+    "test -e path",
+    "test -d path",
+    "test -f path",
+    "test -L path",
+    "ls path",
+    "cat path",
+    "ls -l path",
+    "mkdir -p path",
+    "ln -s from to",
+    "rm path",
+    "rmdir path",
+    "mv from to",
+]

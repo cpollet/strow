@@ -1,6 +1,6 @@
 ---
 source: src/commands/install.rs
-expression: "format!(\"{}\\n{:#?}\", Tree::new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target
  package.conf -> /source/package/package.conf
@@ -9,7 +9,7 @@ source
   package.conf : "package.conf content"
 
 [
-    "test -d source",
+    "test -d source/package",
     "ls source/package",
     "test -e target/package.conf",
     "test -d source/package/package.conf",
