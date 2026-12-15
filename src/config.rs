@@ -1,5 +1,6 @@
 use anyhow::Context;
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
@@ -37,6 +38,8 @@ impl Config {
 pub struct Env {
     pub strow_home: Option<String>,
     pub home: Option<String>,
+    #[serde(flatten)]
+    pub other: HashMap<String, String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -49,6 +52,7 @@ pub struct Metapackage {
 #[derive(Default)]
 pub struct ConfigBuilder {
     metapackages: Vec<Metapackage>,
+    env: Env,
 }
 
 #[cfg(test)]
@@ -56,7 +60,7 @@ impl ConfigBuilder {
     #[must_use]
     pub fn build(self) -> Config {
         Config {
-            env: Env::default(),
+            env: self.env,
             metapackages: self.metapackages,
         }
     }
@@ -67,6 +71,15 @@ impl ConfigBuilder {
         M: Into<Metapackage>,
     {
         self.metapackages.push(metapackage.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_env<E>(mut self, env: E) -> Self
+    where
+        E: Into<Env>,
+    {
+        self.env = env.into();
         self
     }
 }
@@ -110,6 +123,39 @@ impl MetapackageBuilder {
 #[cfg(test)]
 impl From<MetapackageBuilder> for Metapackage {
     fn from(builder: MetapackageBuilder) -> Self {
+        builder.build()
+    }
+}
+
+#[cfg(test)]
+#[derive(Default, Debug)]
+pub struct EnvBuilder {
+    strow_home: Option<String>,
+    home: Option<String>,
+    other: HashMap<String, String>,
+}
+
+#[cfg(test)]
+impl EnvBuilder {
+    #[must_use]
+    pub fn add_env(mut self, name: &str, value: &str) -> Self {
+        self.other.insert(name.into(), value.into());
+        self
+    }
+
+    #[must_use]
+    pub fn build(self) -> Env {
+        Env {
+            strow_home: self.strow_home,
+            home: self.home,
+            other: self.other,
+        }
+    }
+}
+
+#[cfg(test)]
+impl From<EnvBuilder> for Env {
+    fn from(builder: EnvBuilder) -> Env {
         builder.build()
     }
 }

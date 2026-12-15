@@ -23,6 +23,7 @@ mod test {
     use super::*;
     use crate::cli::Install;
     use crate::commands::tests::{Tree, create_dirs, create_file};
+    use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -36,7 +37,7 @@ mod test {
         create_file(&root.source, "package/config/kept.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -48,7 +49,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Reinstall {
             packages: vec!["package".into()],
         }

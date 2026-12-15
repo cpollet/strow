@@ -30,6 +30,7 @@ mod tests {
     use super::*;
     use crate::commands::tests::{create_dirs, create_file};
     use crate::config::{ConfigBuilder, MetapackageBuilder};
+    use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -40,7 +41,7 @@ mod tests {
         create_file(&root.source, "package/file.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         List.execute(&mut env, &Config::default()).unwrap();
 
         // todo test me
@@ -56,7 +57,7 @@ mod tests {
         create_file(&root.source, "package/file.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         let config = ConfigBuilder::default()
             .add_metapackage(
                 MetapackageBuilder::new("foo")

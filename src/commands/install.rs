@@ -20,7 +20,12 @@ impl Command for Install {
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
-                match command.current_dir(package).arg(&env.home).status() {
+                match command
+                    .current_dir(package)
+                    .arg(&env.home)
+                    .envs(env.hooks_exec_env(config))
+                    .status()
+                {
                     Ok(status) => {
                         if !status.success() {
                             println!(
@@ -47,7 +52,12 @@ impl Command for Install {
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
-                match command.current_dir(package).arg(&env.home).status() {
+                match command
+                    .current_dir(package)
+                    .arg(&env.home)
+                    .envs(env.hooks_exec_env(config))
+                    .status()
+                {
                     Ok(status) => {
                         if !status.success() {
                             eprintln!("{} returned non-zero status code", script.display());
@@ -83,14 +93,12 @@ impl Install {
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
                     Self::install_dir(source, &target, depth + 1, fs)?;
+                } else if let Ok(symlink) = fs.read_link(&target)
+                    && symlink == source
+                {
+                    // nothing
                 } else {
-                    if let Ok(symlink) = fs.read_link(&target)
-                        && symlink == source
-                    {
-                        // nothing
-                    } else {
-                        eprintln!("{} already exists", target.display());
-                    }
+                    eprintln!("{} already exists", target.display());
                 }
             } else if fs.is_dir(source) {
                 if depth > 0
@@ -122,7 +130,11 @@ mod tests {
     use crate::commands::tests::{Tree, assert_result, create_dirs, create_file};
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
+    use crate::{config, env};
     use insta::assert_snapshot;
+    use std::fs;
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
 
     #[test]
     fn test_install_creates_symlink() {
@@ -131,7 +143,7 @@ mod tests {
         create_file(&root.source, "package/package.conf", "package.conf content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -159,7 +171,7 @@ mod tests {
         .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -181,7 +193,7 @@ mod tests {
         create_file(&root.target, "package.conf", "existing file contents").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -202,7 +214,7 @@ mod tests {
         .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -223,7 +235,7 @@ mod tests {
         .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -244,14 +256,14 @@ mod tests {
         .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
         .unwrap();
 
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -279,11 +291,122 @@ mod tests {
         .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
+        .unwrap();
+
+        assert_result!(root.root, fs);
+    }
+
+    #[test]
+    #[cfg(feature = "i_trust_the_code")]
+    fn test_executes_pre_install_hook() {
+        let root = create_dirs();
+        let path = create_file(
+            &root.source,
+            "package/strow.d/pre-install",
+            "#!/usr/bin/env bash\nenv | grep STROW > env",
+        )
+        .unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target)
+            .add_cli_env("cli_var", "cli_val")
+            .add_cli_env("arch", "arch")
+            .add_cli_env("desktop_env", "desktop_env")
+            .add_cli_env("platform", "platform")
+            .add_cli_env("distro", "distro")
+            .add_cli_env("hostname", "hostname")
+            .add_cli_env("target", "target")
+            .add_cli_env("home", "home")
+            .build();
+
+        Install {
+            packages: vec!["package".into()],
+        }
+        .execute(
+            &mut env,
+            &config::ConfigBuilder::default()
+                .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
+                .build(),
+        )
+        .unwrap();
+
+        assert_result!(root.root, fs);
+    }
+
+    #[test]
+    #[cfg(feature = "i_trust_the_code")]
+    fn test_executes_pre_install_hook_and_skips_if_fails() {
+        let root = create_dirs();
+        create_file(
+            &root.source,
+            "package/package.conf",
+            "package.conf contents",
+        )
+        .unwrap();
+        let path = create_file(
+            &root.source,
+            "package/strow.d/pre-install",
+            "#!/usr/bin/env bash\nexit 1",
+        )
+        .unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+
+        Install {
+            packages: vec!["package".into()],
+        }
+        .execute(
+            &mut env,
+            &config::ConfigBuilder::default()
+                .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
+                .build(),
+        )
+        .unwrap();
+
+        assert_result!(root.root, fs);
+    }
+
+    #[test]
+    #[cfg(feature = "i_trust_the_code")]
+    fn test_executes_post_install_hook() {
+        let root = create_dirs();
+        let path = create_file(
+            &root.source,
+            "package/strow.d/post-install",
+            "#!/usr/bin/env bash\nenv | grep STROW > env",
+        )
+        .unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target)
+            .add_cli_env("cli_var", "cli_val")
+            .add_cli_env("arch", "arch")
+            .add_cli_env("desktop_env", "desktop_env")
+            .add_cli_env("platform", "platform")
+            .add_cli_env("distro", "distro")
+            .add_cli_env("hostname", "hostname")
+            .add_cli_env("target", "target")
+            .add_cli_env("home", "home")
+            .build();
+
+        Install {
+            packages: vec!["package".into()],
+        }
+        .execute(
+            &mut env,
+            &config::ConfigBuilder::default()
+                .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
+                .build(),
+        )
         .unwrap();
 
         assert_result!(root.root, fs);

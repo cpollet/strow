@@ -1,0 +1,26 @@
+---
+source: src/commands/uninstall.rs
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+ package.conf -> /source/package/package.conf
+source
+ package
+  strow.d
+   pre-uninstall : "#!/usr/bin/env bash
+exit 1"
+  package.conf : "file content"
+
+target
+ package.conf -> /source/package/package.conf
+source
+ package
+  strow.d
+   pre-uninstall : "#!/usr/bin/env bash
+exit 1"
+  package.conf : "file content"
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/pre-uninstall",
+]

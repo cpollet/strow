@@ -13,6 +13,7 @@ echo "
 env:
   strow_home: playground/dotfiles
   home: playground/home
+  cfg_custom: \"from config file\"
 metapackages:
   - name: cli
     packages:
@@ -24,6 +25,23 @@ metapackages:
 
 mkdir -p playground/dotfiles/tmux/.config/tmux
 echo 'tmux.conf' > playground/dotfiles/tmux/.config/tmux/tmux.conf
+mkdir -p playground/dotfiles/tmux/strow.d
+echo "
+HOME               | \$HOME
+USER               | \$USER
+STROW_HOME         | \$STROW_HOME
+STROW_TARGET       | \$STROW_TARGET
+STROW_HOSTNAME     | \$STROW_HOSTNAME
+STROW_PLATFORM     | \$STROW_PLATFORM
+STROW_DISTRO       | \$STROW_DISTRO
+STROW_DESKTOP_ENV  | \$STROW_DESKTOP_ENV
+STROW_ARCH         | \$STROW_ARCH
+STROW_CFG_CUSTOM   | \$STROW_CFG_CUSTOM
+STROW_CLI_CUSTOM   | \$STROW_CLI_CUSTOM
+" > playground/dotfiles/tmux/strow.d/tmux-home.conf.tmpl
+echo "#!/usr/bin/env bash
+cat strow.d/tmux-home.conf.tmpl | envsubst > .config/tmux/tmux-home.conf
+" > playground/dotfiles/tmux/strow.d/pre-install
 
 mkdir -p playground/dotfiles/zsh
 echo '.zshrc' > playground/dotfiles/zsh/.zshrc
@@ -38,20 +56,16 @@ gpg \
   --symmetric playground/dotfiles/zsh/.password
 rm playground/dotfiles/zsh/.password
 echo "#!/usr/bin/env bash
-echo \"from: \$(pwd) to \$1\"
+#echo \"from: \$(pwd) to \$1\"
 echo \"password is 'password'\"
 echo \"hit enter to continue to decrypt\"
 read
 gpg --output .password --decrypt strow.d/.password.gpg
 chmod 600 .password
 " > playground/dotfiles/zsh/strow.d/pre-install
-echo -e "#!/usr/bin/env bash\necho \"from: \$(pwd) to \$1\"" > playground/dotfiles/zsh/strow.d/post-install
-echo -e "#!/usr/bin/env bash\necho \"from: \$(pwd) to \$1\"" > playground/dotfiles/zsh/strow.d/pre-uninstall
 echo -e "#!/usr/bin/env bash
-echo \"from: \$(pwd) to \$1\"
 rm -f .password
 " > playground/dotfiles/zsh/strow.d/post-uninstall
-chmod +x playground/dotfiles/zsh/strow.d/*
 
 echo "
 tmux
@@ -64,4 +78,5 @@ echo 'htoprc' > playground/home/.config/htop/htoprc
 mkdir -p playground/home/.config/tmux
 echo 'tmux.conf' > playground/home/.config/tmux/tmux.conf
 
+chmod +x playground/dotfiles/*/strow.d/{pre,post}-{un,}install
 ln -s $(pwd)/playground/dotfiles/dircolors/dircolors playground/home/dircolors

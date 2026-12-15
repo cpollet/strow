@@ -1,0 +1,42 @@
+---
+source: src/env.rs
+expression: env
+---
+[
+    (
+        "STROW_ARCH",
+        "arm64",
+    ),
+    (
+        "STROW_CFG_VAR",
+        "cfg_val",
+    ),
+    (
+        "STROW_CLI_ENV",
+        "cli_val",
+    ),
+    (
+        "STROW_DESKTOP_ENV",
+        "macOS 27.2",
+    ),
+    (
+        "STROW_DISTRO",
+        "macOS 27.2",
+    ),
+    (
+        "STROW_HOME",
+        "/Users/cpollet/Development/strow",
+    ),
+    (
+        "STROW_HOSTNAME",
+        "Mac",
+    ),
+    (
+        "STROW_PLATFORM",
+        "macOS",
+    ),
+    (
+        "STROW_TARGET",
+        "/Users/cpollet",
+    ),
+]

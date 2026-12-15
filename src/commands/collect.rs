@@ -44,6 +44,7 @@ mod tests {
     use super::*;
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::domain::Package;
+    use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -56,7 +57,7 @@ mod tests {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Collect {
             package: Package::from("package"),
             files: vec!["package.conf".into()],
@@ -79,7 +80,7 @@ mod tests {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Collect {
             package: Package::from("package"),
             files: vec!["p".into()],
@@ -103,7 +104,7 @@ mod tests {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Collect {
             package: Package::from("package"),
             files: vec!["package.conf".into()],
@@ -127,7 +128,7 @@ mod tests {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Collect {
             package: Package::from("package"),
             files: vec!["p".into()],
@@ -152,7 +153,7 @@ mod tests {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Collect {
             package: Package::from("package"),
             files: vec!["p/package2.conf".into()],

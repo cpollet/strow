@@ -1,0 +1,29 @@
+---
+source: src/commands/install.rs
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+source
+ package
+  env : "STROW_ARCH=arch
+STROW_HOSTNAME=hostname
+STROW_TARGET=target
+STROW_DESKTOP_ENV=desktop_env
+STROW_PLATFORM=platform
+STROW_DISTRO=distro
+STROW_CFG_VAR=cfg_val
+STROW_HOME=home
+STROW_CLI_VAR=cli_val
+"
+  strow.d
+   post-install : "#!/usr/bin/env bash
+env | grep STROW > env"
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
+    "ls source/package",
+    "test -e target/strow.d",
+    "test -d source/package/strow.d",
+    "test -f source/package/strow.d/post-install",
+]

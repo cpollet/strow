@@ -21,7 +21,12 @@ impl Command for Uninstall {
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
-                match command.current_dir(package).arg(&env.home).status() {
+                match command
+                    .current_dir(package)
+                    .arg(&env.home)
+                    .envs(env.hooks_exec_env(config))
+                    .status()
+                {
                     Ok(status) => {
                         if !status.success() {
                             println!(
@@ -48,7 +53,12 @@ impl Command for Uninstall {
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
-                match command.current_dir(package).arg(&env.home).status() {
+                match command
+                    .current_dir(package)
+                    .arg(&env.home)
+                    .envs(env.hooks_exec_env(config))
+                    .status()
+                {
                     Ok(status) => {
                         if !status.success() {
                             eprintln!("{} returned non-zero status code", script.display());
@@ -187,14 +197,17 @@ mod test {
     use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
+    use crate::{config, env};
     use insta::assert_snapshot;
     use std::fs;
+    use std::fs::Permissions;
+    use std::os::unix::fs::PermissionsExt;
 
     fn install(srcdir: &Path, targetdir: &Path, path: &str) {
         let _pkgfile = create_file(srcdir, path, "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, srcdir.into(), targetdir.into());
+        let mut env = env::EnvBuilder::new(&mut fs, srcdir, targetdir).build();
         Install {
             packages: vec![path.split('/').next().unwrap().into()],
         }
@@ -210,7 +223,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package".into()],
             full: false,
@@ -233,7 +246,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package".into()],
             full: false,
@@ -257,7 +270,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package1".into()],
             full: false,
@@ -281,7 +294,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package".into()],
             full: false,
@@ -303,7 +316,7 @@ mod test {
         create_file(&root.source, "package/package.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -315,7 +328,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package".into()],
             full: false,
@@ -338,7 +351,7 @@ mod test {
         create_file(&root.source, "other/config/other.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into(), "other".into()],
         }
@@ -351,7 +364,7 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package".into()],
             full: true,
@@ -373,7 +386,7 @@ mod test {
         create_file(&root.source, "package/config/package.conf", "file content").unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -385,12 +398,144 @@ mod test {
         let before = Tree::new(root.root.path()).walk(root.root.path());
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source, root.target);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Uninstall {
             packages: vec!["package".into()],
             full: true,
         }
         .execute(&mut env, &Config::default())
+        .unwrap();
+
+        let after = Tree::new(root.root.path()).walk(root.root.path());
+        assert_snapshot!(format!(
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
+        ));
+    }
+
+    #[test]
+    #[cfg(feature = "i_trust_the_code")]
+    fn test_executes_pre_uninstall_hook() {
+        let root = create_dirs();
+        install(&root.source, &root.target, "package/package.conf");
+
+        let path = create_file(
+            &root.source,
+            "package/strow.d/pre-uninstall",
+            "#!/usr/bin/env bash\nenv | grep STROW > env",
+        )
+        .unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+
+        let before = Tree::new(root.root.path()).walk(root.root.path());
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target)
+            .add_cli_env("cli_var", "cli_val")
+            .add_cli_env("arch", "arch")
+            .add_cli_env("desktop_env", "desktop_env")
+            .add_cli_env("platform", "platform")
+            .add_cli_env("distro", "distro")
+            .add_cli_env("hostname", "hostname")
+            .add_cli_env("target", "target")
+            .add_cli_env("home", "home")
+            .build();
+
+        Uninstall {
+            packages: vec!["package".into()],
+            full: false,
+        }
+        .execute(
+            &mut env,
+            &config::ConfigBuilder::default()
+                .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
+                .build(),
+        )
+        .unwrap();
+
+        let after = Tree::new(root.root.path()).walk(root.root.path());
+        assert_snapshot!(format!(
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
+        ));
+    }
+
+    #[test]
+    #[cfg(feature = "i_trust_the_code")]
+    fn test_executes_pre_uninstall_hook_and_skips_if_fails() {
+        let root = create_dirs();
+        install(&root.source, &root.target, "package/package.conf");
+
+        let path = create_file(
+            &root.source,
+            "package/strow.d/pre-uninstall",
+            "#!/usr/bin/env bash\nexit 1",
+        )
+        .unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+
+        let before = Tree::new(root.root.path()).walk(root.root.path());
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+
+        Uninstall {
+            packages: vec!["package".into()],
+            full: false,
+        }
+        .execute(
+            &mut env,
+            &config::ConfigBuilder::default()
+                .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
+                .build(),
+        )
+        .unwrap();
+
+        let after = Tree::new(root.root.path()).walk(root.root.path());
+        assert_snapshot!(format!(
+            "{before}\n{after}\n{:#?}",
+            fs.records(root.root.path().canonicalize().unwrap()),
+        ));
+    }
+
+    #[test]
+    #[cfg(feature = "i_trust_the_code")]
+    fn test_executes_post_uninstall_hook() {
+        let root = create_dirs();
+        install(&root.source, &root.target, "package/package.conf");
+
+        let path = create_file(
+            &root.source,
+            "package/strow.d/post-uninstall",
+            "#!/usr/bin/env bash\nenv | grep STROW > env",
+        )
+        .unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+
+        let before = Tree::new(root.root.path()).walk(root.root.path());
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target)
+            .add_cli_env("cli_var", "cli_val")
+            .add_cli_env("arch", "arch")
+            .add_cli_env("desktop_env", "desktop_env")
+            .add_cli_env("platform", "platform")
+            .add_cli_env("distro", "distro")
+            .add_cli_env("hostname", "hostname")
+            .add_cli_env("target", "target")
+            .add_cli_env("home", "home")
+            .build();
+
+        Uninstall {
+            packages: vec!["package".into()],
+            full: false,
+        }
+        .execute(
+            &mut env,
+            &config::ConfigBuilder::default()
+                .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
+                .build(),
+        )
         .unwrap();
 
         let after = Tree::new(root.root.path()).walk(root.root.path());

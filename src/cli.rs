@@ -24,6 +24,9 @@ pub struct CliArgs {
     #[clap(short, long)]
     pub target: Option<PathBuf>,
 
+    #[clap(short, long)]
+    pub env: Vec<String>,
+
     #[clap(subcommand)]
     pub command: Commands,
 }

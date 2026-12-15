@@ -67,6 +67,7 @@ mod tests {
     use super::*;
     use crate::cli::Install;
     use crate::commands::tests::{Dirs, Tree, assert_result, create_dirs, create_file};
+    use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use insta::assert_snapshot;
@@ -83,7 +84,7 @@ mod tests {
         .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
             packages: vec!["package".into()],
         }
@@ -98,7 +99,7 @@ mod tests {
         let root = setup();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Check { clean: true }
             .execute(&mut env, &Config::default())
             .unwrap();
@@ -113,7 +114,7 @@ mod tests {
         fs::remove_file(root.source.as_path().join("package/.config/package.conf")).unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Check { clean: false }
             .execute(&mut env, &Config::default())
             .unwrap();
@@ -128,7 +129,7 @@ mod tests {
         fs::remove_file(root.source.as_path().join("package/.config/package.conf")).unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
-        let mut env = Env::new_static_paths(&mut fs, root.source.clone(), root.target.clone());
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Check { clean: true }
             .execute(&mut env, &Config::default())
             .unwrap();

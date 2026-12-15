@@ -46,6 +46,7 @@ fn main() {
         &config,
         cli_args.source.clone(),
         cli_args.target.clone(),
+        &cli_args.env,
     ) {
         Ok(env) => env,
         Err(e) => {

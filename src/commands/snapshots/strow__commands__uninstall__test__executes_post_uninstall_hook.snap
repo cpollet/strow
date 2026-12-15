@@ -1,0 +1,42 @@
+---
+source: src/commands/uninstall.rs
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+ package.conf -> /source/package/package.conf
+source
+ package
+  strow.d
+   post-uninstall : "#!/usr/bin/env bash
+env | grep STROW > env"
+  package.conf : "file content"
+
+target
+source
+ package
+  env : "STROW_ARCH=arch
+STROW_HOSTNAME=hostname
+STROW_TARGET=target
+STROW_DESKTOP_ENV=desktop_env
+STROW_PLATFORM=platform
+STROW_DISTRO=distro
+STROW_CFG_VAR=cfg_val
+STROW_HOME=home
+STROW_CLI_VAR=cli_val
+"
+  strow.d
+   post-uninstall : "#!/usr/bin/env bash
+env | grep STROW > env"
+  package.conf : "file content"
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/pre-uninstall",
+    "ls source/package",
+    "test -e target/strow.d",
+    "test -e target/package.conf",
+    "test -d source/package/package.conf",
+    "ls -l target/package.conf",
+    "rm target/package.conf",
+    "test -f source/package/strow.d/post-uninstall",
+]
