@@ -5,6 +5,7 @@ pub mod physical;
 pub mod readonly;
 pub mod recording;
 
+use regex::Regex;
 use std::path::{Path, PathBuf};
 
 pub enum Object {
@@ -20,6 +21,22 @@ impl Object {
                 path
             }
         }
+    }
+
+    pub fn matches(&self, regex: &Regex) -> bool {
+        let path = match self {
+            Object::Directory(path) => {
+                let mut path = path.display().to_string();
+                path.push('/');
+                path
+            }
+            Object::File(path) | Object::Symlink(path) => path.display().to_string(),
+        };
+        regex.is_match(&path)
+    }
+
+    pub fn matches_any(&self, regexes: &[Regex]) -> bool {
+        regexes.iter().any(|r| self.matches(r))
     }
 }
 

@@ -1,0 +1,15 @@
+# strow files
+^strowignore.txt
+^strow.d/
+
+# git files
+\.git
+\.gitignore
+\.gitmodules
+
+^README.*
+^LICENSE.*
+^COPYING.*
+
+# yadm alt. files
+.*##.*

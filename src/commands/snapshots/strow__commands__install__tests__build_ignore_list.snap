@@ -1,0 +1,20 @@
+---
+source: src/commands/install.rs
+expression: regexes
+---
+[
+    "/package/(.*/)*ignored",
+    "/package/root-ignored",
+    "/package/root-other-ignored",
+    "/package/(.*/)*folder-ignored/",
+    "/package/(.*/)*#not-a-comment",
+    "/package/strowignore.txt",
+    "/package/strow.d/",
+    "/package/(.*/)*\\.git",
+    "/package/(.*/)*\\.gitignore",
+    "/package/(.*/)*\\.gitmodules",
+    "/package/README.*",
+    "/package/LICENSE.*",
+    "/package/COPYING.*",
+    "/package/(.*/)*.*##.*",
+]

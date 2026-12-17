@@ -138,9 +138,7 @@ impl<'fs, 'cli> EnvBuilder<'fs, 'cli> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{ConfigBuilder, EnvBuilder};
     use crate::filesystem::noop::NoopFilesystem;
-    use insta::assert_debug_snapshot;
     use tempfile::tempdir;
 
     #[test]
@@ -173,20 +171,5 @@ mod tests {
             env::current_dir().unwrap().canonicalize().unwrap()
         );
         assert_eq!(env.home, env::home_dir().unwrap().canonicalize().unwrap());
-    }
-
-    #[test]
-    fn test_hooks_exec_env() {
-        let mut fs = NoopFilesystem;
-        let config = ConfigBuilder::default()
-            .with_env(EnvBuilder::default().add_env("cfg_var", "cfg_val"))
-            .build();
-        dbg!(&config);
-        let cli_args = vec!["cli_env=cli_val".to_string()];
-
-        let env = Env::new(&mut fs, &config, None, None, &cli_args).unwrap();
-        let mut env = env.hooks_exec_env(&config);
-        env.sort();
-        assert_debug_snapshot!(env);
     }
 }

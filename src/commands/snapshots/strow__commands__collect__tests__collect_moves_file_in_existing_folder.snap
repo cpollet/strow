@@ -27,6 +27,7 @@ source
     "mv target/p/package2.conf source/package/p/package2.conf",
     "test -d source/package",
     "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strowignore.txt",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",

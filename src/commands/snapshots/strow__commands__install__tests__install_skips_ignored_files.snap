@@ -3,14 +3,27 @@ source: src/commands/install.rs
 expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
 target
+ folder
+  root-ignored -> /source/package/folder/root-ignored
+  root-other-ignored -> /source/package/folder/root-other-ignored
  nested
   strow.d
    package.conf -> /source/package/nested/strow.d/package.conf
  package.conf -> /source/package/package.conf
 source
  package
+  root-ignored : "ignored contents"
+  strowignore.txt : "ignored
+^root-ignored
+/root-other-ignored"
+  ignored : "ignored contents"
+  folder
+   root-ignored : "not ignored contents"
+   ignored : "ignored contents"
+   root-other-ignored : "not ignored contents"
   strow.d
    ignored : "ignored contents"
+  root-other-ignored : "ignored contents"
   nested
    strow.d
     package.conf : "package.conf contents"
@@ -19,9 +32,19 @@ source
 [
     "test -d source/package",
     "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strowignore.txt",
+    "cat source/package/strowignore.txt",
     "ls source/package",
-    "test -e target/strow.d",
-    "test -d source/package/strow.d",
+    "test -e target/folder",
+    "test -d source/package/folder",
+    "mkdir -p target/folder",
+    "ls source/package/folder",
+    "test -e target/folder/root-ignored",
+    "test -d source/package/folder/root-ignored",
+    "ln -s source/package/folder/root-ignored target/folder/root-ignored",
+    "test -e target/folder/root-other-ignored",
+    "test -d source/package/folder/root-other-ignored",
+    "ln -s source/package/folder/root-other-ignored target/folder/root-other-ignored",
     "test -e target/nested",
     "test -d source/package/nested",
     "mkdir -p target/nested",

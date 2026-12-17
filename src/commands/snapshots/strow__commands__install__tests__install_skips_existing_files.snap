@@ -11,6 +11,7 @@ source
 [
     "test -d source/package",
     "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strowignore.txt",
     "ls source/package",
     "test -e target/package.conf",
     "test -d source/package/package.conf",
