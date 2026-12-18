@@ -8,6 +8,7 @@ expression: regexes
     "/package/root-other-ignored",
     "/package/(.*/)*folder-ignored/",
     "/package/(.*/)*#not-a-comment",
+    "/package/(.*/)*from-config",
     "/package/strowignore.txt",
     "/package/strow.d/",
     "/package/(.*/)*\\.git",

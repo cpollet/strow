@@ -21,6 +21,8 @@ metapackages:
       - dircolors
       - tmux
       - zsh
+ignores:
+  - .*\.tmpl
 " > playground/dotfiles/strow/.config/strow/config.yml
 
 mkdir -p playground/dotfiles/tmux/.config/tmux
@@ -42,7 +44,6 @@ STROW_CLI_CUSTOM   | \$STROW_CLI_CUSTOM
 echo "#!/usr/bin/env bash
 cat tmux-home.conf.tmpl | envsubst > .config/tmux/tmux-home.conf
 " > playground/dotfiles/tmux/strow.d/pre-install
-echo "/tmux-home.conf.tmpl" > playground/dotfiles/tmux/strowignore.txt
 
 mkdir -p playground/dotfiles/zsh
 echo '.zshrc' > playground/dotfiles/zsh/.zshrc

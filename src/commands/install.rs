@@ -52,6 +52,7 @@ impl Command for Install {
 
             let ignore = Self::build_ignore_list(
                 env,
+                &config.ignores,
                 &package_name,
                 &package.as_path().join("strowignore.txt"),
             );
@@ -145,7 +146,12 @@ impl Install {
         Ok(())
     }
 
-    fn build_ignore_list(env: &mut Env, package_name: &str, ignorefile: &Path) -> Vec<Regex> {
+    fn build_ignore_list(
+        env: &mut Env,
+        ignores: &[String],
+        package_name: &str,
+        ignorefile: &Path,
+    ) -> Vec<Regex> {
         env.fs
             .is_file(ignorefile)
             .then(|| {
@@ -161,6 +167,12 @@ impl Install {
             .split('\n')
             .enumerate()
             .map(|(i, s)| (i, s, ignorefile.display().to_string()))
+            .chain(
+                ignores
+                    .iter()
+                    .enumerate()
+                    .map(|(i, line)| (i, line.as_str(), "config".to_string())),
+            )
             .chain(
                 include_str!("../strowignore.txt")
                     .split('\n')
@@ -562,11 +574,12 @@ mod tests {
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
 
         let prefix = regex::escape(&root.source.display().to_string());
-        let regexes = Install::build_ignore_list(&mut env, "package", &ignorefile)
-            .iter()
-            .map(Regex::as_str)
-            .filter_map(|r| r.strip_prefix(&prefix).map(ToOwned::to_owned))
-            .collect::<Vec<_>>();
+        let regexes =
+            Install::build_ignore_list(&mut env, &["from-config".into()], "package", &ignorefile)
+                .iter()
+                .map(Regex::as_str)
+                .filter_map(|r| r.strip_prefix(&prefix).map(ToOwned::to_owned))
+                .collect::<Vec<_>>();
 
         assert_debug_snapshot!(regexes);
     }

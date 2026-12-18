@@ -24,7 +24,10 @@ where
 #[derive(Debug, Default, Deserialize)]
 pub struct Config {
     pub env: Env,
+    #[serde(default)]
     pub metapackages: Vec<Metapackage>,
+    #[serde(default)]
+    pub ignores: Vec<String>,
 }
 
 impl Config {
@@ -53,6 +56,7 @@ pub struct Metapackage {
 pub struct ConfigBuilder {
     metapackages: Vec<Metapackage>,
     env: Env,
+    ignores: Vec<String>,
 }
 
 #[cfg(test)]
@@ -62,6 +66,7 @@ impl ConfigBuilder {
         Config {
             env: self.env,
             metapackages: self.metapackages,
+            ignores: self.ignores,
         }
     }
 
@@ -71,6 +76,15 @@ impl ConfigBuilder {
         M: Into<Metapackage>,
     {
         self.metapackages.push(metapackage.into());
+        self
+    }
+
+    #[must_use]
+    pub fn add_ignore<S>(mut self, ignore: S) -> Self
+    where
+        S: Into<String>,
+    {
+        self.ignores.push(ignore.into());
         self
     }
 
