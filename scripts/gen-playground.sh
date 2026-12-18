@@ -38,10 +38,11 @@ STROW_DESKTOP_ENV  | \$STROW_DESKTOP_ENV
 STROW_ARCH         | \$STROW_ARCH
 STROW_CFG_CUSTOM   | \$STROW_CFG_CUSTOM
 STROW_CLI_CUSTOM   | \$STROW_CLI_CUSTOM
-" > playground/dotfiles/tmux/strow.d/tmux-home.conf.tmpl
+" > playground/dotfiles/tmux/tmux-home.conf.tmpl
 echo "#!/usr/bin/env bash
-cat strow.d/tmux-home.conf.tmpl | envsubst > .config/tmux/tmux-home.conf
+cat tmux-home.conf.tmpl | envsubst > .config/tmux/tmux-home.conf
 " > playground/dotfiles/tmux/strow.d/pre-install
+echo "/tmux-home.conf.tmpl" > playground/dotfiles/tmux/strowignore.txt
 
 mkdir -p playground/dotfiles/zsh
 echo '.zshrc' > playground/dotfiles/zsh/.zshrc
@@ -52,7 +53,7 @@ gpg \
   --pinentry-mode loopback \
   --batch \
   --cipher-algo AES256 \
-  --output playground/dotfiles/zsh/strow.d/.password.gpg \
+  --output playground/dotfiles/zsh/password.gpg \
   --symmetric playground/dotfiles/zsh/.password
 rm playground/dotfiles/zsh/.password
 echo "#!/usr/bin/env bash
@@ -60,12 +61,13 @@ echo "#!/usr/bin/env bash
 echo \"password is 'password'\"
 echo \"hit enter to continue to decrypt\"
 read
-gpg --output .password --decrypt strow.d/.password.gpg
+gpg --output .password --decrypt password.gpg
 chmod 600 .password
 " > playground/dotfiles/zsh/strow.d/pre-install
 echo -e "#!/usr/bin/env bash
 rm -f .password
 " > playground/dotfiles/zsh/strow.d/post-uninstall
+echo "/password.gpg" > playground/dotfiles/zsh/strowignore.txt
 
 echo "
 tmux
@@ -78,5 +80,5 @@ echo 'htoprc' > playground/home/.config/htop/htoprc
 mkdir -p playground/home/.config/tmux
 echo 'tmux.conf' > playground/home/.config/tmux/tmux.conf
 
-chmod +x playground/dotfiles/*/strow.d/{pre,post}-{un,}install
+chmod +x playground/dotfiles/*/strow.d/{pre,post}-{un,}install 2>/dev/null
 ln -s $(pwd)/playground/dotfiles/dircolors/dircolors playground/home/dircolors
