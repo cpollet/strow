@@ -31,6 +31,7 @@ impl Command for Collect {
         }
 
         Install {
+            dotfiles: false,
             packages: vec![self.package],
         }
         .execute(env, config)

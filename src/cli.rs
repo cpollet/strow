@@ -52,6 +52,8 @@ pub struct List;
 
 #[derive(Debug, Clone, Parser)]
 pub struct Install {
+    #[clap(long)]
+    pub dotfiles: bool,
     pub packages: Vec<Package>,
 }
 

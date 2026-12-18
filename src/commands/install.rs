@@ -3,9 +3,10 @@ use crate::cli::Install;
 use crate::commands::Command;
 use crate::config::Config;
 use crate::domain::resolve_packages;
-use crate::filesystem::Filesystem;
+use crate::filesystem::{Filesystem, Object};
 use anyhow::Context;
 use regex::Regex;
+use std::borrow::Cow;
 use std::path::Path;
 use std::process;
 
@@ -54,7 +55,7 @@ impl Command for Install {
                 &package_name,
                 &package.as_path().join("strowignore.txt"),
             );
-            Self::install_dir(package, &env.home, env.fs, &ignore)?;
+            self.install_dir(package, &env.home, env.fs, &ignore)?;
 
             let script = package.as_path().join("strow.d").join("post-install");
             if env.fs.is_file(&script) {
@@ -84,6 +85,7 @@ impl Command for Install {
 
 impl Install {
     fn install_dir(
+        &self,
         source: &Path,
         target: &Path,
         fs: &mut dyn Filesystem,
@@ -93,15 +95,32 @@ impl Install {
             .read_dir(source)
             .with_context(|| format!("Failed to read source {}", source.display()))?;
 
-        for entry in entries.iter().filter(|entry| !entry.matches_any(ignores)) {
-            let source = entry.path();
-
+        for source in entries
+            .iter()
+            .filter(|entry| !entry.matches_any(ignores))
+            .map(Object::path)
+        {
             let mut target = target.to_path_buf();
-            target.push(source.file_name().expect("Filename exists"));
+
+            let filename = source
+                .file_name()
+                .expect("Filename exists")
+                .to_str()
+                .expect("filename is valid utf-8 string");
+
+            if self.dotfiles {
+                let filename = filename
+                    .strip_prefix("dot-")
+                    .map(|filename| Cow::Owned(format!(".{filename}")))
+                    .unwrap_or(Cow::Borrowed(filename));
+                target.push(filename.as_ref());
+            } else {
+                target.push(filename);
+            }
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    Self::install_dir(source, &target, fs, ignores)?;
+                    self.install_dir(source, &target, fs, ignores)?;
                 } else if let Ok(symlink) = fs.read_link(&target)
                     && symlink == source
                 {
@@ -113,7 +132,7 @@ impl Install {
                 fs.create_dir(&target)
                     .context(format!("Failed to create {}", source.display()))?;
 
-                Self::install_dir(source, &target, fs, ignores)?;
+                self.install_dir(source, &target, fs, ignores)?;
             } else {
                 fs.create_symlink(source, &target).context(format!(
                     "Failed to create symlink {} -> {}",
@@ -217,6 +236,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -245,6 +265,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -267,6 +288,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -288,6 +310,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -309,6 +332,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -330,6 +354,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -337,6 +362,7 @@ mod tests {
 
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -392,6 +418,7 @@ mod tests {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -425,6 +452,7 @@ mod tests {
             .build();
 
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(
@@ -460,6 +488,7 @@ mod tests {
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
 
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(
@@ -498,6 +527,7 @@ mod tests {
             .build();
 
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(
@@ -539,5 +569,22 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_debug_snapshot!(regexes);
+    }
+
+    #[test]
+    fn test_build_dotfiles_option() {
+        let root = create_dirs();
+        create_file(&root.source, "package/dot-secret", "secret file").unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+        Install {
+            dotfiles: true,
+            packages: vec!["package".into()],
+        }
+        .execute(&mut env, &Config::default())
+        .unwrap();
+
+        assert_result!(root.root, fs);
     }
 }

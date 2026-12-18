@@ -209,6 +209,7 @@ mod test {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, srcdir, targetdir).build();
         Install {
+            dotfiles: false,
             packages: vec![path.split('/').next().unwrap().into()],
         }
         .execute(&mut env, &Config::default())
@@ -318,6 +319,7 @@ mod test {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -353,6 +355,7 @@ mod test {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into(), "other".into()],
         }
         .execute(&mut env, &Config::default())
@@ -388,6 +391,7 @@ mod test {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())

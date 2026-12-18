@@ -12,6 +12,7 @@ impl Command for Reinstall {
         .execute(env, config)?;
 
         Install {
+            dotfiles: false,
             packages: self.packages,
         }
         .execute(env, config)
@@ -39,6 +40,7 @@ mod test {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
+            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())

@@ -1,0 +1,20 @@
+---
+source: src/commands/install.rs
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+target
+ .secret -> /source/package/dot-secret
+source
+ package
+  dot-secret : "secret file"
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strowignore.txt",
+    "ls source/package",
+    "test -e target/.secret",
+    "test -d source/package/dot-secret",
+    "ln -s source/package/dot-secret target/.secret",
+    "test -f source/package/strow.d/post-install",
+]
