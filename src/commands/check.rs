@@ -26,17 +26,19 @@ impl Check {
             let target = entry.path();
 
             if fs.is_dir(target) {
-                self.check_dir(source, target, fs)?;
+                if let Err(e) = self.check_dir(source, target, fs) {
+                    eprintln!("Could not check directory {}: {}", target.display(), e);
+                }
             } else if fs.is_symlink(target) {
                 match fs.read_link(target) {
                     Ok(link) => {
                         if link.starts_with(source) && !fs.exists(&link) {
                             println!("{} -> {} is invalid", target.display(), link.display());
 
-                            if self.clean {
-                                fs.remove_file(target).with_context(|| {
-                                    format!("Failed to remove {}", target.display())
-                                })?;
+                            if self.clean
+                                && let Err(e) = fs.remove_file(target)
+                            {
+                                eprintln!("Failed to remove {}: {}", target.display(), e);
                             }
                         }
                     }
@@ -46,15 +48,18 @@ impl Check {
                 }
             }
 
-            if self.clean
-                && fs.is_dir(target)
-                && fs
-                    .read_dir(target)
-                    .with_context(|| format!("Failed to read target {}", target.display()))?
-                    .is_empty()
-            {
-                fs.remove_dir(target)
-                    .with_context(|| format!("Failed to remove {}", target.display()))?;
+            if self.clean && fs.is_dir(target) {
+                let is_empty = match fs.read_dir(target) {
+                    Ok(content) => content.is_empty(),
+                    Err(err) => {
+                        eprintln!("Could not read {}: {}", target.display(), err);
+                        false
+                    }
+                };
+
+                if is_empty && let Err(e) = fs.remove_dir(target) {
+                    eprintln!("Failed to remove {}: {e}", target.display());
+                }
             }
         }
 

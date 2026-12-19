@@ -4,7 +4,7 @@ use crate::commands::Command;
 use crate::config::Config;
 use crate::domain::resolve_packages;
 use crate::filesystem::{Filesystem, Object};
-use anyhow::Context;
+use anyhow::{Context, anyhow};
 use regex::Regex;
 use std::borrow::Cow;
 use std::path::Path;
@@ -15,7 +15,7 @@ impl Command for Install {
         for package in &resolve_packages(&self.packages, &env.strow_home, env)? {
             let package_name = package
                 .file_name()
-                .expect("has a name")
+                .expect("package has a name")
                 .display()
                 .to_string();
             println!("Installing {package_name}...");
@@ -94,7 +94,7 @@ impl Install {
     ) -> anyhow::Result<()> {
         let entries = fs
             .read_dir(source)
-            .with_context(|| format!("Failed to read source {}", source.display()))?;
+            .with_context(|| format!("Failed to read {}", source.display()))?;
 
         for source in entries
             .iter()
@@ -107,7 +107,7 @@ impl Install {
                 .file_name()
                 .expect("Filename exists")
                 .to_str()
-                .expect("filename is valid utf-8 string");
+                .ok_or_else(|| anyhow!("Filename contains invalid UTF-8"))?;
 
             if self.dotfiles {
                 let filename = filename
@@ -121,7 +121,9 @@ impl Install {
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    self.install_dir(source, &target, fs, ignores)?;
+                    if let Err(e) = self.install_dir(source, &target, fs, ignores) {
+                        eprintln!("Failed to install {}: {e}", target.display());
+                    }
                 } else if let Ok(symlink) = fs.read_link(&target)
                     && symlink == source
                 {
@@ -130,16 +132,18 @@ impl Install {
                     eprintln!("{} already exists", target.display());
                 }
             } else if fs.is_dir(source) {
-                fs.create_dir(&target)
-                    .context(format!("Failed to create {}", source.display()))?;
-
-                self.install_dir(source, &target, fs, ignores)?;
-            } else {
-                fs.create_symlink(source, &target).context(format!(
-                    "Failed to create symlink {} -> {}",
+                if let Err(e) = fs
+                    .create_dir(&target)
+                    .and_then(|()| self.install_dir(source, &target, fs, ignores))
+                {
+                    eprintln!("Failed to install {}: {e}", target.display());
+                }
+            } else if let Err(e) = fs.create_symlink(source, &target) {
+                eprintln!(
+                    "Failed to create symlink {} -> {}: {e}",
                     target.display(),
                     source.display()
-                ))?;
+                );
             }
         }
 

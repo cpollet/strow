@@ -2,7 +2,6 @@ use crate::Env;
 use crate::cli::{Collect, Install};
 use crate::commands::Command;
 use crate::config::Config;
-use anyhow::Context;
 
 impl Command for Collect {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
@@ -23,10 +22,8 @@ impl Command for Collect {
                 can_move = false;
             }
 
-            if can_move {
-                env.fs
-                    .rename(&from, &to)
-                    .with_context(|| format!("Could not rename {}", from.display()))?;
+            if can_move && let Err(e) = env.fs.rename(&from, &to) {
+                eprintln!("Could not rename {}: {}", from.display(), e);
             }
         }
 

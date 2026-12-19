@@ -96,12 +96,15 @@ impl Uninstall {
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    Self::uninstall_dir(source, &target, fs, true)?;
+                    if let Err(e) = Self::uninstall_dir(source, &target, fs, true) {
+                        eprintln!("Could not uninstall {}: {}", target.display(), e);
+                    }
                 } else if let Ok(symlink) = fs.read_link(&target)
                     && symlink == source
                 {
-                    fs.remove_file(target.as_ref())
-                        .with_context(|| format!("Failed to remove {}", target.display()))?;
+                    if let Err(e) = fs.remove_file(target.as_ref()) {
+                        eprintln!("Could not remove {}: {}", target.display(), e);
+                    }
                 } else {
                     eprintln!(
                         "{} is not a symlink to {}",
