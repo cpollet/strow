@@ -12,7 +12,7 @@ use std::process;
 
 impl Command for Install {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        for package in &resolve_packages(&self.packages, &env.strow_home, env, config)? {
+        for package in &resolve_packages(&self.packages, &env.strow_home, env)? {
             let package_name = package
                 .file_name()
                 .expect("has a name")

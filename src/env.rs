@@ -2,9 +2,10 @@ use crate::config::Config;
 use crate::filesystem::Filesystem;
 use anyhow::anyhow;
 use std::collections::HashMap;
-use std::env;
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::fmt::{Debug, Formatter};
+use std::path::{Path, PathBuf};
+use std::{env, fmt};
 
 pub struct Env<'fs, 'cli> {
     pub strow_home: PathBuf,
@@ -30,6 +31,7 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
 
         let home = target
             .or_else(|| config.env.home.as_ref().map(PathBuf::from))
+            .or_else(|| env::var("STROW_TARGET").ok().map(PathBuf::from))
             .or_else(env::home_dir)
             .and_then(|s| s.canonicalize().ok())
             .ok_or(anyhow!("Could not determine target directory."))?;
@@ -92,6 +94,25 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
             });
 
         env.drain().collect()
+    }
+}
+
+impl Debug for Env<'_, '_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        #[derive(Debug)]
+        struct EnvDebug<'a> {
+            pub strow_home: &'a Path,
+            pub home: &'a Path,
+            pub cli_env: &'a [(&'a str, &'a str)],
+        }
+        fmt::Debug::fmt(
+            &EnvDebug {
+                strow_home: &self.strow_home,
+                home: &self.home,
+                cli_env: &self.cli_env,
+            },
+            f,
+        )
     }
 }
 

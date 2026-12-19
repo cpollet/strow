@@ -10,7 +10,7 @@ use std::process;
 
 impl Command for Uninstall {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let packages = resolve_packages(&self.packages, &env.strow_home, env, config)?;
+        let packages = resolve_packages(&self.packages, &env.strow_home, env)?;
         for package in &packages {
             println!(
                 "Uninstalling {}...",

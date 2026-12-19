@@ -57,6 +57,12 @@ pub mod tests {
         file.canonicalize()
     }
 
+    pub fn create_directory(base: &Path, path: &str) -> Result<PathBuf, io::Error> {
+        let file = base.join(path);
+        fs::create_dir_all(&file)?;
+        file.canonicalize()
+    }
+
     pub struct Dirs {
         pub root: TempDir,
         pub source: PathBuf,

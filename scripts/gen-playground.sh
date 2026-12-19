@@ -14,16 +14,17 @@ env:
   strow_home: playground/dotfiles
   home: playground/home
   cfg_custom: \"from config file\"
-metapackages:
-  - name: cli
-    packages:
-      - nvim
-      - dircolors
-      - tmux
-      - zsh
 ignores:
   - .*\.tmpl
 " > playground/dotfiles/strow/.config/strow/config.yml
+
+mkdir -p playground/dotfiles/cli/strow.d
+echo -e "#!/usr/bin/env bash
+strow install nvim term
+" > playground/dotfiles/cli/strow.d/post-install
+echo -e "#!/usr/bin/env bash
+strow uninstall nvim term
+" > playground/dotfiles/cli/strow.d/post-uninstall
 
 mkdir -p playground/dotfiles/tmux/.config/tmux
 echo 'tmux.conf' > playground/dotfiles/tmux/.config/tmux/tmux.conf
@@ -66,7 +67,7 @@ gpg --output .password --decrypt password.gpg
 chmod 600 .password
 " > playground/dotfiles/zsh/strow.d/pre-install
 echo -e "#!/usr/bin/env bash
-rm -f .password
+rm -f .password 2>/dev/null
 " > playground/dotfiles/zsh/strow.d/post-uninstall
 echo "/password.gpg" > playground/dotfiles/zsh/strowignore.txt
 
