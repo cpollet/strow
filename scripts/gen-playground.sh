@@ -74,7 +74,11 @@ echo "/password.gpg" > playground/dotfiles/zsh/strowignore.txt
 echo "
 tmux
 zsh
+term1
 " > playground/dotfiles/term
+echo "
+dircolors
+" > playground/dotfiles/term1
 
 mkdir -p playground/home/.config/htop
 echo 'htoprc' > playground/home/.config/htop/htoprc

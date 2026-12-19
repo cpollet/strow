@@ -26,7 +26,8 @@ impl Package {
                 .split('\n')
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .map(|p| path.join(p))
+                .map(Package::from)
+                .flat_map(|p| p.resolve_dirs(path, fs))
                 .collect::<Vec<_>>()
         } else {
             vec![]
