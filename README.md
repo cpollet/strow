@@ -1,7 +1,8 @@
 # Strow
-![Crates.io Version](https://img.shields.io/crates/v/strow)
-![GitHub License](https://img.shields.io/github/license/cpollet/strow)
-![GitHub Actions WorkflowStatus](https://img.shields.io/github/actions/workflow/status/cpollet/strow/ci.yml)
+[![Crates.io Version](https://img.shields.io/crates/v/strow)](https://crates.io/crates/strow)
+[![GitHub License](https://img.shields.io/github/license/cpollet/strow)](https://github.com/cpollet/strow/blob/master/LICENSE)
+[![GitHub Actions WorkflowStatus](https://img.shields.io/github/actions/workflow/status/cpollet/strow/ci.yml)](https://github.com/cpollet/strow/actions/workflows/ci.yml)
+[![Coveralls](https://img.shields.io/coverallsCoverage/github/cpollet/strow)](https://coveralls.io/github/cpollet/strow)
 
 
 Strow is a symlink manger inspired by [GNU Stow](https://www.gnu.org/software/stow/).

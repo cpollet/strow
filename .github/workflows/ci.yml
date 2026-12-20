@@ -92,7 +92,26 @@ jobs:
     steps:
       - *checkout
       - *toolchain
-      - name: Install cargo-deny
+      - &llvm-cov
+        name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
       - name: Check coverage
         run: ./scripts/gate.sh coverage
+
+  coveralls:
+    name: coveralls
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+
+    steps:
+      - *checkout
+      - *toolchain
+      - *llvm-cov
+      - name: Check coverage
+        run: cargo llvm-cov --all-features --locked --lcov --output-path lcov.info
+      - name: Report Coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          file: 'lcov.info'
+    env:
+      COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
