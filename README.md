@@ -1,7 +1,16 @@
 # Strow
+![Crates.io Version](https://img.shields.io/crates/v/strow)
+![GitHub License](https://img.shields.io/github/license/cpollet/strow)
+
 
 Strow is a symlink manger inspired by [GNU Stow](https://www.gnu.org/software/stow/).
 
+# Installation
+```shell
+$ cargo install --locked strow
+```
+
+# Usage
 Source files are organized in packages that are "installed" to a target location. Installing a package creates symlinks
 from the target directory to the source files. A typical use is to set the target to `$HOME`. Packages structure
 (directory hierarchy) is respected while installing.
@@ -31,7 +40,7 @@ On top of the basic symlink management that is similar to what [stow](https://ww
 strow can execute hooks that are simple executable files (shell scripts, Python scripts,
 binaries, etc.), see below.
 
-## Available commands
+### Available commands
  * `list` list packages
  * `install` install packages (create symlinks), executing `pre-install` and `post-install` hooks if the executables
     exist
@@ -42,7 +51,7 @@ binaries, etc.), see below.
 
 Refer to the help of each comment (`strow [command] -h`) for more details.
 
-## config.yml
+### config.yml
 Several options can be configured through a configuration file, `config.yml`. This file is
 searched in any of the following location (the first one found is used):
  1. the value passed with the `-c` argument
@@ -62,7 +71,7 @@ ignores:
   - .*\.tmpl
 ```
 
-## strowignore.txt
+### strowignore.txt
 When a `strowignore.txt` file is found at the root of a package
 (`package/strowignore.txt`), each non-empty line that do not start with `#` is used as a
 [regular expression](https://docs.rs/regex/latest/regex/#syntax) that is matched against
@@ -77,7 +86,7 @@ means that the file `package/file.txt` will me matched against `/file\.txt` but 
 
 An expression that ends with `/` will only match directories.
 
-## Meta-packages
+### Meta-packages
 Meta-packages exist in order to be able to group several packages together to install,
 uninstall, etc. them together. For instance, one could group into a `terminal` meta-package
 the following packages: `tmux`, `zsh`, and `nvim`. When installing `terminal`, stow actually installs `tmux`, `zsh`, and `nvim` as if they were all installed individually.
@@ -91,7 +100,7 @@ Meta-package can be created in two ways:
 2. an empty package directory that only contains `package/strow.d/pre-install` and `package/strow.d/pre-install`
    hook scripts. These scripts execute `strow install ...` or `strow uninstall ...`.
 
-## Hooks
+### Hooks
 The hooks reside in a `strow.d/` directory at the root of each package. When executed, the
 hook has the package's root directory as the current directory. Several environment variables are set automatically, see environment section below.
 
@@ -135,7 +144,7 @@ All environment variables defined in the cli arguments or in the `config.yml` ar
 to upper-case and prefixed with `STROW_`. All pre-existing environment variables are passed
 as is. 
 
-### Example hook: encryption
+#### Example hook: encryption
 The following hooks can be used to implement automatic decryption. In
 `package/strow.d/pre-install`:
 ```shell
@@ -158,7 +167,7 @@ rm .password
 In order to also hide the file name, one can create a tar archive that contains the file to encrypt. Its name will be
 encrypted as part of the archive content, and only the tar filename will be exposed in cleartext.
 
-### Example hook: templating
+#### Example hook: templating
 Hooks can also be used to implement templating or machine-specific files using environment
 variables. An example using 
 [envsubst](https://man7.org/linux/man-pages/man1/envsubst.1.html):
@@ -174,7 +183,7 @@ In order to skip the symlink to `template.conf.tmpl` the following can be added 
 .*\.tmpl
 ```
 
-### Example hook: machine specific configuration file
+#### Example hook: machine specific configuration file
 One can have several versions of the same configuration file and select the desired one 
 depending on specific machine attributes, such as:
 ```shell
