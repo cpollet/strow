@@ -13,3 +13,6 @@
 
 # yadm alt. files
 .*##.*
+
+# macOS
+.DS_Store
