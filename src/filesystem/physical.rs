@@ -10,7 +10,7 @@ impl Filesystem for PhysicalFilesystem {
     }
 
     fn is_dir(&self, path: &Path) -> bool {
-        path.is_dir()
+        path.is_dir() && !path.is_symlink()
     }
 
     fn is_file(&self, path: &Path) -> bool {

@@ -2,18 +2,23 @@ use crate::Env;
 use crate::cli::List;
 use crate::commands::Command;
 use crate::config::Config;
+use crate::filesystem::Object;
 
 impl Command for List {
     fn execute(self, env: &mut Env, _config: &Config) -> anyhow::Result<()> {
-        for entry in env.fs.read_dir(&env.strow_home)? {
-            if env.fs.is_dir(entry.path()) {
+        let mut paths = env
+            .fs
+            .read_dir(&env.strow_home)?
+            .into_iter()
+            .map(Object::into_path_buf)
+            .collect::<Vec<_>>();
+        paths.sort();
+
+        for path in &paths {
+            if env.fs.is_dir(path) || env.fs.is_file(path) {
                 println!(
                     "{}",
-                    entry
-                        .path()
-                        .file_name()
-                        .expect("the path is a directory")
-                        .display()
+                    path.file_name().expect("the path is a directory").display()
                 );
             }
         }

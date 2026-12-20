@@ -24,6 +24,12 @@ impl Object {
         }
     }
 
+    pub fn into_path_buf(self) -> PathBuf {
+        match self {
+            Object::Directory(path) | Object::File(path) | Object::Symlink(path) => path,
+        }
+    }
+
     pub fn matches(&self, regex: &Regex) -> bool {
         let path = match self {
             Object::Directory(path) => {
