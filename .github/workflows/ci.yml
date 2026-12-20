@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+
+jobs:
+  fmt:
+    name: fmt
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - &checkout
+        name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &toolchain
+        name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Check fmt
+        run: ./scripts/gate.sh fmt
+
+  clippy:
+    name: clippy
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *toolchain
+      - name: Check clippy
+        run: ./scripts/gate.sh clippy
+
+  doc:
+    name: doc
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *toolchain
+      - name: Check doc
+        run: ./scripts/gate.sh doc
+
+  msrv:
+    name: msrv
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *toolchain
+      - name: Check msrv
+        run: ./scripts/gate.sh msrv
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *toolchain
+      - name: Check test
+        run: ./scripts/gate.sh test
+
+  deny:
+    name: deny
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *toolchain
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@cargo-deny
+      - name: Check deny
+        run: ./scripts/gate.sh deny
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'cpollet' }}
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - *checkout
+      - *toolchain
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Check coverage
+        run: ./scripts/gate.sh coverage
