@@ -2,24 +2,24 @@
 source: src/commands/install.rs
 expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
- package2.conf -> /source/package/package2.conf
- package1.conf -> /source/package/package1.conf
 source
  package
-  package2.conf : "package2.conf content"
   package1.conf : "package1.conf content"
+  package2.conf : "package2.conf content"
+target
+ package1.conf -> /source/package/package1.conf
+ package2.conf -> /source/package/package2.conf
 
 [
     "test -d source/package",
     "test -f source/package/strow.d/pre-install",
     "test -f source/package/strowignore.txt",
     "ls source/package",
-    "test -e target/package2.conf",
-    "test -d source/package/package2.conf",
-    "ln -s source/package/package2.conf target/package2.conf",
     "test -e target/package1.conf",
     "test -d source/package/package1.conf",
     "ln -s source/package/package1.conf target/package1.conf",
+    "test -e target/package2.conf",
+    "test -d source/package/package2.conf",
+    "ln -s source/package/package2.conf target/package2.conf",
     "test -f source/package/strow.d/post-install",
 ]

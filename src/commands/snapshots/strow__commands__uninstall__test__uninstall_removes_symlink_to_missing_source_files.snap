@@ -2,24 +2,24 @@
 source: src/commands/uninstall.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
+ other
+  config
+ package
+  config
 target
  config
   other.conf -> /source/other/config/other.conf
   package.conf -> /source/package/config/package.conf
+
 source
  other
   config
  package
   config
-
 target
  config
   other.conf -> /source/other/config/other.conf
-source
- other
-  config
- package
-  config
 
 [
     "test -d source/package",

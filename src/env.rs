@@ -98,7 +98,7 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
 }
 
 impl Debug for Env<'_, '_> {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         #[derive(Debug)]
         struct EnvDebug<'a> {
             pub strow_home: &'a Path,
@@ -126,11 +126,7 @@ pub struct EnvBuilder<'fs, 'cli> {
 
 #[cfg(test)]
 impl<'fs, 'cli> EnvBuilder<'fs, 'cli> {
-    pub fn new(
-        fs: &'fs mut dyn Filesystem,
-        strow_home: &std::path::Path,
-        home: &std::path::Path,
-    ) -> Self {
+    pub fn new(fs: &'fs mut dyn Filesystem, strow_home: &Path, home: &Path) -> Self {
         Self {
             strow_home: strow_home.into(),
             home: home.into(),

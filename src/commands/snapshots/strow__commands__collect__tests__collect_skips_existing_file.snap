@@ -2,17 +2,17 @@
 source: src/commands/collect.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
- package.conf : "package.conf content"
 source
  package
   package.conf : "existing"
+target
+ package.conf : "package.conf content"
 
-target
- package.conf : "package.conf content"
 source
  package
   package.conf : "existing"
+target
+ package.conf : "package.conf content"
 
 [
     "test -e target/package.conf",

@@ -2,6 +2,24 @@
 source: src/commands/install.rs
 expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
+ package
+  folder
+   ignored : "ignored contents"
+   root-ignored : "not ignored contents"
+   root-other-ignored : "not ignored contents"
+  nested
+   strow.d
+    package.conf : "package.conf contents"
+  strow.d
+   ignored : "ignored contents"
+  ignored : "ignored contents"
+  package.conf : "package.conf contents"
+  root-ignored : "ignored contents"
+  root-other-ignored : "ignored contents"
+  strowignore.txt : "ignored
+^root-ignored
+/root-other-ignored"
 target
  folder
   root-ignored -> /source/package/folder/root-ignored
@@ -10,24 +28,6 @@ target
   strow.d
    package.conf -> /source/package/nested/strow.d/package.conf
  package.conf -> /source/package/package.conf
-source
- package
-  root-ignored : "ignored contents"
-  strowignore.txt : "ignored
-^root-ignored
-/root-other-ignored"
-  ignored : "ignored contents"
-  folder
-   root-ignored : "not ignored contents"
-   ignored : "ignored contents"
-   root-other-ignored : "not ignored contents"
-  strow.d
-   ignored : "ignored contents"
-  root-other-ignored : "ignored contents"
-  nested
-   strow.d
-    package.conf : "package.conf contents"
-  package.conf : "package.conf contents"
 
 [
     "test -d source/package",

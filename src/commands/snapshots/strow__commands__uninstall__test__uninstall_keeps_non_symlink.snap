@@ -2,17 +2,17 @@
 source: src/commands/uninstall.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
- package.conf : "existing content"
 source
  package
   package.conf : "file content"
+target
+ package.conf : "existing content"
 
-target
- package.conf : "existing content"
 source
  package
   package.conf : "file content"
+target
+ package.conf : "existing content"
 
 [
     "test -d source/package",

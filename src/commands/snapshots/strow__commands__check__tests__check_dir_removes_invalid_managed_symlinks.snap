@@ -1,11 +1,11 @@
 ---
 source: src/commands/check.rs
-expression: "format!(\"{}\\n{:#?}\", Tree::new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
 source
  package
   .config
+target
 
 [
     "ls target",

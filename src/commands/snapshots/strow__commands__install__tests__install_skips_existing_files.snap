@@ -2,11 +2,11 @@
 source: src/commands/install.rs
 expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
- package.conf : "existing file contents"
 source
  package
   package.conf : "package.conf contents"
+target
+ package.conf : "existing file contents"
 
 [
     "test -d source/package",

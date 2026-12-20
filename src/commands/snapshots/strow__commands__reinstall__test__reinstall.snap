@@ -2,22 +2,22 @@
 source: src/commands/reinstall.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
+ package
+  config
+   kept.conf : "file content"
 target
  config
   kept.conf -> /source/package/config/kept.conf
   package.conf -> /source/package/config/package.conf
+
 source
  package
   config
    kept.conf : "file content"
-
 target
  config
   kept.conf -> /source/package/config/kept.conf
-source
- package
-  config
-   kept.conf : "file content"
 
 [
     "test -d source/package",

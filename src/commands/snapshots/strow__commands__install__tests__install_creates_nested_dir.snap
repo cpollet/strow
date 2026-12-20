@@ -2,13 +2,13 @@
 source: src/commands/install.rs
 expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
- nested
-  package.conf -> /source/package/nested/package.conf
 source
  package
   nested
    package.conf : "package.conf contents"
+target
+ nested
+  package.conf -> /source/package/nested/package.conf
 
 [
     "test -d source/package",

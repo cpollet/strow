@@ -2,18 +2,18 @@
 source: src/commands/collect.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
 target
  p
   package.conf : "package.conf content"
-source
 
-target
- p
-  package.conf -> /source/package/p/package.conf
 source
  package
   p
    package.conf : "package.conf content"
+target
+ p
+  package.conf -> /source/package/p/package.conf
 
 [
     "mkdir -p source/package",

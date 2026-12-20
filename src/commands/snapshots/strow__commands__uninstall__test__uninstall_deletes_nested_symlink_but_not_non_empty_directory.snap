@@ -2,28 +2,28 @@
 source: src/commands/uninstall.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
+ package1
+  nested
+   package1.conf : "file content"
+ package2
+  nested
+   package2.conf : "file content"
 target
  nested
-  package2.conf -> /source/package2/nested/package2.conf
   package1.conf -> /source/package1/nested/package1.conf
+  package2.conf -> /source/package2/nested/package2.conf
+
 source
- package2
-  nested
-   package2.conf : "file content"
  package1
   nested
    package1.conf : "file content"
-
+ package2
+  nested
+   package2.conf : "file content"
 target
  nested
   package2.conf -> /source/package2/nested/package2.conf
-source
- package2
-  nested
-   package2.conf : "file content"
- package1
-  nested
-   package1.conf : "file content"
 
 [
     "test -d source/package1",

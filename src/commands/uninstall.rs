@@ -429,7 +429,7 @@ mod test {
         let path = create_file(
             &root.source,
             "package/strow.d/pre-uninstall",
-            "#!/usr/bin/env bash\nenv | grep STROW > env",
+            "#!/usr/bin/env bash\nenv | grep STROW | sort > env",
         )
         .unwrap();
         fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
@@ -514,7 +514,7 @@ mod test {
         let path = create_file(
             &root.source,
             "package/strow.d/post-uninstall",
-            "#!/usr/bin/env bash\nenv | grep STROW > env",
+            "#!/usr/bin/env bash\nenv | grep STROW | sort > env",
         )
         .unwrap();
         fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();

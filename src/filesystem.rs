@@ -8,6 +8,7 @@ pub mod recording;
 use regex::Regex;
 use std::path::{Path, PathBuf};
 
+#[derive(Debug, Ord, PartialOrd, Eq, PartialEq, Hash)]
 pub enum Object {
     Directory(PathBuf),
     File(PathBuf),

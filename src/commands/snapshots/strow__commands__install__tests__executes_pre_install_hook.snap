@@ -2,23 +2,23 @@
 source: src/commands/install.rs
 expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
-target
- env -> /source/package/env
 source
  package
-  env : "STROW_ARCH=arch
-STROW_HOSTNAME=hostname
-STROW_TARGET=target
-STROW_DESKTOP_ENV=desktop_env
-STROW_PLATFORM=platform
-STROW_DISTRO=distro
-STROW_CFG_VAR=cfg_val
-STROW_HOME=home
-STROW_CLI_VAR=cli_val
-"
   strow.d
    pre-install : "#!/usr/bin/env bash
-env | grep STROW > env"
+env | grep STROW | sort> env"
+  env : "STROW_ARCH=arch
+STROW_CFG_VAR=cfg_val
+STROW_CLI_VAR=cli_val
+STROW_DESKTOP_ENV=desktop_env
+STROW_DISTRO=distro
+STROW_HOME=home
+STROW_HOSTNAME=hostname
+STROW_PLATFORM=platform
+STROW_TARGET=target
+"
+target
+ env -> /source/package/env
 
 [
     "test -d source/package",

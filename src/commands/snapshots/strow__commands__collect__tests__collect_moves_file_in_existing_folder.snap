@@ -2,24 +2,24 @@
 source: src/commands/collect.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
+ package
+  p
+   package1.conf : "existing"
 target
  p
+  package1.conf : "package1.conf content"
   package2.conf : "package2.conf content"
-  package1.conf : "package1.conf content"
+
 source
  package
   p
    package1.conf : "existing"
-
+   package2.conf : "package2.conf content"
 target
  p
-  package2.conf -> /source/package/p/package2.conf
   package1.conf : "package1.conf content"
-source
- package
-  p
-   package2.conf : "package2.conf content"
-   package1.conf : "existing"
+  package2.conf -> /source/package/p/package2.conf
 
 [
     "test -e target/p/package2.conf",
@@ -33,11 +33,11 @@ source
     "test -d source/package/p",
     "test -d target/p",
     "ls source/package/p",
-    "test -e target/p/package2.conf",
-    "test -d source/package/p/package2.conf",
-    "ln -s source/package/p/package2.conf target/p/package2.conf",
     "test -e target/p/package1.conf",
     "test -d source/package/p/package1.conf",
     "ls -l target/p/package1.conf",
+    "test -e target/p/package2.conf",
+    "test -d source/package/p/package2.conf",
+    "ln -s source/package/p/package2.conf target/p/package2.conf",
     "test -f source/package/strow.d/post-install",
 ]

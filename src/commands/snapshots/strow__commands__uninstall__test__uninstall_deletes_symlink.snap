@@ -2,16 +2,16 @@
 source: src/commands/uninstall.rs
 expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
 ---
+source
+ package
+  package.conf : "file content"
 target
  package.conf -> /source/package/package.conf
-source
- package
-  package.conf : "file content"
 
-target
 source
  package
   package.conf : "file content"
+target
 
 [
     "test -d source/package",

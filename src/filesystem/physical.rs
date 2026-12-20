@@ -42,6 +42,8 @@ impl Filesystem for PhysicalFilesystem {
             }
         }
 
+        objects.sort();
+
         Ok(objects)
     }
 

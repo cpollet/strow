@@ -15,6 +15,7 @@ pub trait Command {
 #[cfg(test)]
 pub mod tests {
     use std::fmt::Write;
+    use std::fs::DirEntry;
     use std::path::{Path, PathBuf};
     use std::{fs, io};
     use tempfile::{TempDir, tempdir};
@@ -29,6 +30,7 @@ pub mod tests {
         };
     }
 
+    use crate::filesystem::Object;
     pub(crate) use assert_result;
 
     pub fn create_dirs() -> Dirs {
@@ -88,9 +90,29 @@ pub mod tests {
         }
 
         fn walk_internal(&mut self, dir: &Path, depth: usize) {
-            for entry in fs::read_dir(dir).unwrap() {
-                let entry = entry.unwrap();
+            let mut entries = fs::read_dir(dir)
+                .unwrap()
+                .map(|e| e.unwrap())
+                .collect::<Vec<_>>();
 
+            entries.sort_by(|e1, e2| {
+                fn to_object(entry: &DirEntry) -> Object {
+                    let file_type = entry.file_type().unwrap();
+                    if file_type.is_dir() {
+                        Object::Directory(entry.path())
+                    } else if file_type.is_file() {
+                        Object::File(entry.path())
+                    } else if file_type.is_symlink() {
+                        Object::Symlink(entry.path())
+                    } else {
+                        panic!("Unsupported file type");
+                    }
+                }
+
+                to_object(e1).cmp(&to_object(e2))
+            });
+
+            for entry in entries {
                 let file_type = entry.file_type().unwrap();
                 if file_type.is_dir() {
                     writeln!(
