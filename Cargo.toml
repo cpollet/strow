@@ -4,6 +4,12 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
+description = "Strow is a symlink manger inspired by GNU Stow"
+repository = "https://github.com/cpollet/strow"
+readme = "README.md"
+keywords = ["dotfiles", "command-line", "symlink", "symlink-manager"]
+categories = ["command-line-utilities"]
+exclude = ["scripts"]
 
 [dependencies]
 anyhow = "1.0.105"
