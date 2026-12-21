@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/cpollet/strow/compare/v0.1.0...v0.1.1) - 2026-12-21
+
+### Added
+
+- add .DS_Store to default strowignore.txt file
+
+### Fixed
+
+- the list command did not list files but listed symlinks to directories
+
+### Other
+
+- update README.md
+
 ## [0.1.0](https://github.com/cpollet/strow/releases/tag/v0.1.0) - 2026-12-20
 
 ### Added
