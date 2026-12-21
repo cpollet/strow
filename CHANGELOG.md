@@ -15,15 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- list did not list files but listed symlinks to directories
+- the list command did not list files but listed symlinks to directories
 
 ### Other
 
-- configure coveralls
-- fix CI
-- add gh CI actions
 - update README.md
-- review release-plz actions
 
 ## [0.1.0](https://github.com/cpollet/strow/releases/tag/v0.1.0) - 2026-12-20
 
