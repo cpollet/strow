@@ -79,7 +79,8 @@ When a `strowignore.txt` file is found at the root of a package
 [regular expression](https://docs.rs/regex/latest/regex/#syntax) that is matched against
 source file. If the source file matches any of the expressions, the symlink is not created.
 
-If the regular expression must start with `#`, then it must be escaped with `\`: `\#`. This is the only case where a character can be escaped. The rest of the line is read as
+If the regular expression must start with `#`, then it must be escaped with `\`: `\#`. This is the only case where a
+character can be escaped. The rest of the line is read as
 is, i.e. `some\#filename` is read exactly as `some\#filename` and not as `some#filename`.
 
 If the expression starts with either `^` or `/`, it is anchored to the package's root. This
@@ -91,10 +92,10 @@ An expression that ends with `/` will only match directories.
 ### Meta-packages
 Meta-packages exist in order to be able to group several packages together to install,
 uninstall, etc. them together. For instance, one could group into a `terminal` meta-package
-the following packages: `tmux`, `zsh`, and `nvim`. When installing `terminal`, stow actually installs `tmux`, `zsh`, and `nvim` as if they were all installed individually.
+the following packages: `tmux`, `zsh`, and `nvim`. When installing `terminal`, stow actually installs `tmux`, `zsh`,
+and `nvim` as if they were all installed individually.
 
-There are no hooks at the meta package level, but hooks on the grouped packages are
-executed as expected.
+There are no hooks at the meta package level, but hooks on the grouped packages are executed as expected.
 
 Meta-package can be created in two ways:
 1. a package file in place of a package folder. Each non-empty line of that file is considered being a package member
@@ -104,7 +105,8 @@ Meta-package can be created in two ways:
 
 ### Hooks
 The hooks reside in a `strow.d/` directory at the root of each package. When executed, the
-hook has the package's root directory as the current directory. Several environment variables are set automatically, see environment section below.
+hook has the package's root directory as the current directory. Several environment variables are set automatically,
+see environment section below.
 
 If present and executable, the following files are executed as part of the `install` and
 `uninstall` commands:
@@ -126,7 +128,8 @@ If present and executable, the following files are executed as part of the `inst
    performed. A failure or a non-zero exit code does not revert the installation of the
    package
 
-When executed, the working directory fo the hook is set to the package root directory (`package/`), and the following environment variables are set automatically:
+When executed, the working directory fo the hook is set to the package root directory (`package/`), and the following
+environment variables are set automatically:
  * `STROW_HOME` the source directory
  * `STROW_TARGET` the directory where the symlinks will be created
  * `STROW_HOSTNAME`
@@ -160,7 +163,8 @@ ignore file (`package/strowignore.txt`, see specific section for details):
 ```text
 /password.gpg
 ```
-In addition to the pre-install hook, the following post-uninstall hook (`package/strow.d/post-uninstall`) can be used to remove the cleartext file when not used anymore:
+In addition to the pre-install hook, the following post-uninstall hook (`package/strow.d/post-uninstall`) can be used
+to remove the cleartext file when not used anymore:
 ```shell
 #!/usr/bin/env bash
 rm .password
