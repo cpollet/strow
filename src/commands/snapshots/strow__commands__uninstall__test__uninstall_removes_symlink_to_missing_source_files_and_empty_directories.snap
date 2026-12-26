@@ -16,7 +16,7 @@ target
 
 [
     "test -d source/package",
-    "test -f source/package/strow.d/pre-uninstall",
+    "test -f source/package/strow.d/pre_uninstall",
     "ls source/package",
     "test -e target/config",
     "test -d source/package/config",
@@ -24,7 +24,7 @@ target
     "ls source/package/config",
     "test -d target/config",
     "ls target/config",
-    "test -f source/package/strow.d/post-uninstall",
+    "test -f source/package/strow.d/post_uninstall",
     "ls target",
     "test -d target/config",
     "ls target/config",

@@ -27,7 +27,7 @@ target
 
 [
     "test -d source/package1",
-    "test -f source/package1/strow.d/pre-uninstall",
+    "test -f source/package1/strow.d/pre_uninstall",
     "ls source/package1",
     "test -e target/nested",
     "test -d source/package1/nested",
@@ -39,5 +39,5 @@ target
     "rm target/nested/package1.conf",
     "test -d target/nested",
     "ls target/nested",
-    "test -f source/package1/strow.d/post-uninstall",
+    "test -f source/package1/strow.d/post_uninstall",
 ]

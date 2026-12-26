@@ -17,7 +17,7 @@ impl Command for Uninstall {
                 package.file_name().expect("has a name").display()
             );
 
-            let script = package.as_path().join("strow.d").join("pre-uninstall");
+            let script = package.as_path().join("strow.d").join("pre_uninstall");
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
@@ -49,7 +49,7 @@ impl Command for Uninstall {
 
             Self::uninstall_dir(package, &env.home, env.fs, false)?;
 
-            let script = package.as_path().join("strow.d").join("post-uninstall");
+            let script = package.as_path().join("strow.d").join("post_uninstall");
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
@@ -433,7 +433,7 @@ mod test {
 
         let path = create_file(
             &root.source,
-            "package/strow.d/pre-uninstall",
+            "package/strow.d/pre_uninstall",
             "#!/usr/bin/env bash\nenv | grep STROW | sort > env",
         )
         .unwrap();
@@ -480,7 +480,7 @@ mod test {
 
         let path = create_file(
             &root.source,
-            "package/strow.d/pre-uninstall",
+            "package/strow.d/pre_uninstall",
             "#!/usr/bin/env bash\nexit 1",
         )
         .unwrap();
@@ -518,7 +518,7 @@ mod test {
 
         let path = create_file(
             &root.source,
-            "package/strow.d/post-uninstall",
+            "package/strow.d/post_uninstall",
             "#!/usr/bin/env bash\nenv | grep STROW | sort > env",
         )
         .unwrap();

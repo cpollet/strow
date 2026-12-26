@@ -21,11 +21,11 @@ ignores:
 mkdir -p playground/dotfiles/cli/strow.d
 echo -e "#!/usr/bin/env bash
 strow install nvim term
-" > playground/dotfiles/cli/strow.d/post-install
+" > playground/dotfiles/cli/strow.d/post_install
 
 echo -e "#!/usr/bin/env bash
 strow uninstall nvim term
-" > playground/dotfiles/cli/strow.d/post-uninstall
+" > playground/dotfiles/cli/strow.d/post_uninstall
 
 mkdir -p playground/dotfiles/tmux/.config/tmux
 echo 'tmux.conf' > playground/dotfiles/tmux/.config/tmux/tmux.conf
@@ -47,7 +47,7 @@ STROW_CLI_CUSTOM   | \$STROW_CLI_CUSTOM
 
 echo "#!/usr/bin/env bash
 cat tmux-home.conf.tmpl | envsubst > .config/tmux/tmux-home.conf
-" > playground/dotfiles/tmux/strow.d/pre-install
+" > playground/dotfiles/tmux/strow.d/pre_install
 
 mkdir -p playground/dotfiles/zsh
 echo '.zshrc' > playground/dotfiles/zsh/.zshrc
@@ -56,7 +56,7 @@ mkdir -p playground/dotfiles/zsh/strow.d
 
 echo -e "#!/usr/bin/env bash
 rm -f .password 2>/dev/null
-" > playground/dotfiles/zsh/strow.d/post-uninstall
+" > playground/dotfiles/zsh/strow.d/post_uninstall
 
 mkdir -p playground/dotfiles/password/strow.d
 
@@ -79,7 +79,7 @@ echo \"hit enter to continue to decrypt\"
 read
 gpg --output .password --decrypt password.gpg
 chmod 600 .password
-" > playground/dotfiles/password/strow.d/pre-install
+" > playground/dotfiles/password/strow.d/pre_install
 
 echo -e "ignores:
   - /password.gpg
@@ -104,5 +104,5 @@ echo 'htoprc' > playground/home/.config/htop/htoprc
 mkdir -p playground/home/.config/tmux
 echo 'tmux.conf' > playground/home/.config/tmux/tmux.conf
 
-chmod +x playground/dotfiles/*/strow.d/{pre,post}-{un,}install 2>/dev/null
+chmod +x playground/dotfiles/*/strow.d/{pre,post}_{un,}install 2>/dev/null
 ln -s $(pwd)/playground/dotfiles/dircolors/dircolors playground/home/dircolors

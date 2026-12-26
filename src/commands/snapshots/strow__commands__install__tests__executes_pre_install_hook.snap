@@ -5,7 +5,7 @@ expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.r
 source
  package
   strow.d
-   pre-install : "#!/usr/bin/env bash
+   pre_install : "#!/usr/bin/env bash
 env | grep STROW | sort> env"
   env : "STROW_ARCH=arch
 STROW_CFG_VAR=cfg_val
@@ -23,10 +23,10 @@ target
 [
     "test -d source/package",
     "test -f source/package/strow.d/config.yml",
-    "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strow.d/pre_install",
     "ls source/package",
     "test -e target/env",
     "test -d source/package/env",
     "ln -s source/package/env target/env",
-    "test -f source/package/strow.d/post-install",
+    "test -f source/package/strow.d/post_install",
 ]

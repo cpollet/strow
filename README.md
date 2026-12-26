@@ -44,9 +44,9 @@ are simple executable files (shell scripts, Python scripts, binaries, etc.), see
 
 ### Available commands
  * `list` list packages
- * `install` install packages (create symlinks, hardlinks or copies files), executing `pre-install` and `post-install`
+ * `install` install packages (create symlinks, hardlinks or copies files), executing `pre_install` and `post_install`
    hooks if the executables exist
- * `uninstall` the reverse of `install`, executing `pre-uninstall` and `post-uninstall`; is it worth noting that if
+ * `uninstall` the reverse of `install`, executing `pre_uninstall` and `post_uninstall`; is it worth noting that if
    the file present in the target is not identical to the same as the one in the source, it is not deleted from the
    target
  * `reinstall` an `uninstall` followed by an `install`
@@ -110,7 +110,7 @@ There are no hooks at the meta package level, but hooks on the grouped packages 
 Meta-package can be created in two ways:
 1. a package file in place of a package folder. Each non-empty line of that file is considered being a package member
     of the meta-package;
-2. an empty package directory that only contains `package/strow.d/pre-install` and `package/strow.d/pre-install`
+2. an empty package directory that only contains `package/strow.d/pre_install` and `package/strow.d/pre_install`
    hook scripts. These scripts execute `strow install ...` or `strow uninstall ...`.
 
 ### Hooks
@@ -121,20 +121,20 @@ see environment section below.
 If present and executable, the following files are executed as part of the `install` and
 `uninstall` commands:
 
- * `package/strow.d/pre-install`: executed before any installation modification is
+ * `package/strow.d/pre_install`: executed before any installation modification is
    executed. if the execution fails or if the execution returns a non-zero exit code,
    the installation of the package is canceled, and strow does not perform any
    modification on the filesystem. Note that the modification potentially performed by the
    hook itself are persistent.
- * `package/strow.d/post-install`: executed after all installation modifications are
+ * `package/strow.d/post_install`: executed after all installation modifications are
    performed. A failure or a non-zero exit code does not revert the installation of the
    package
- * `package/strow.d/pre-uninstall`: executed before any uninstallation modification is
+ * `package/strow.d/pre_uninstall`: executed before any uninstallation modification is
    executed. if the execution fails or if the execution returns a non-zero exit code,
    the uninstallation of the package is canceled, and strow does not perform any
    modification on the filesystem. Note that the modification potentially performed by the
    hook itself are persistent.
- * `package/strow.d/post-uninstall`: executed after all uninstallation modifications are
+ * `package/strow.d/post_uninstall`: executed after all uninstallation modifications are
    performed. A failure or a non-zero exit code does not revert the installation of the
    package
 
@@ -161,7 +161,7 @@ as is.
 
 #### Example hook: encryption
 The following hooks can be used to implement automatic decryption. In
-`package/strow.d/pre-install`:
+`package/strow.d/pre_install`:
 ```shell
 #!/usr/bin/env bash
 gpg --output .password --decrypt password.gpg
@@ -173,7 +173,7 @@ ignore file (`package/strowignore.txt`, see specific section for details):
 ```text
 /password.gpg
 ```
-In addition to the pre-install hook, the following post-uninstall hook (`package/strow.d/post-uninstall`) can be used
+In addition to the pre-install hook, the following post-uninstall hook (`package/strow.d/post_uninstall`) can be used
 to remove the cleartext file when not used anymore:
 ```shell
 #!/usr/bin/env bash

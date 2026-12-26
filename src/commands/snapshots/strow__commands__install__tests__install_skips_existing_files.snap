@@ -11,10 +11,10 @@ target
 [
     "test -d source/package",
     "test -f source/package/strow.d/config.yml",
-    "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strow.d/pre_install",
     "ls source/package",
     "test -e target/package.conf",
     "test -d source/package/package.conf",
     "cmp target/package.conf source/package/package.conf",
-    "test -f source/package/strow.d/post-install",
+    "test -f source/package/strow.d/post_install",
 ]

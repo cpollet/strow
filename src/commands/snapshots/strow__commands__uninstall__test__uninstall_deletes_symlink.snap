@@ -15,11 +15,11 @@ target
 
 [
     "test -d source/package",
-    "test -f source/package/strow.d/pre-uninstall",
+    "test -f source/package/strow.d/pre_uninstall",
     "ls source/package",
     "test -e target/package.conf",
     "test -d source/package/package.conf",
     "cmp target/package.conf source/package/package.conf",
     "rm target/package.conf",
-    "test -f source/package/strow.d/post-uninstall",
+    "test -f source/package/strow.d/post_uninstall",
 ]

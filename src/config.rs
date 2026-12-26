@@ -83,7 +83,7 @@ pub struct Env {
 }
 
 #[derive(Deserialize, Default, Debug, Copy, Clone, Eq, PartialEq)]
-#[serde(rename_all = "kebab-case")]
+#[serde(rename_all = "snake_case")]
 pub enum Mode {
     #[default]
     Symlink,

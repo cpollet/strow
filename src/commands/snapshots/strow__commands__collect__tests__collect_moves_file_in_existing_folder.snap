@@ -27,7 +27,7 @@ target
     "mv target/p/package2.conf source/package/p/package2.conf",
     "test -d source/package",
     "test -f source/package/strow.d/config.yml",
-    "test -f source/package/strow.d/pre-install",
+    "test -f source/package/strow.d/pre_install",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",
@@ -39,5 +39,5 @@ target
     "test -e target/p/package2.conf",
     "test -d source/package/p/package2.conf",
     "ln -s source/package/p/package2.conf target/p/package2.conf",
-    "test -f source/package/strow.d/post-install",
+    "test -f source/package/strow.d/post_install",
 ]

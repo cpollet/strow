@@ -46,7 +46,7 @@ impl Command for Install {
                 None => Cow::Borrowed(config),
             };
 
-            let script = package.as_path().join("strow.d").join("pre-install");
+            let script = package.as_path().join("strow.d").join("pre_install");
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
@@ -86,7 +86,7 @@ impl Command for Install {
                 config.mode.unwrap_or_default(),
             )?;
 
-            let script = package.as_path().join("strow.d").join("post-install");
+            let script = package.as_path().join("strow.d").join("post_install");
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
                 let mut command = process::Command::new(&script);
@@ -503,7 +503,7 @@ mod tests {
         let root = create_dirs();
         let path = create_file(
             &root.source,
-            "package/strow.d/pre-install",
+            "package/strow.d/pre_install",
             "#!/usr/bin/env bash\nenv | grep STROW | sort> env",
         )
         .unwrap();
@@ -548,7 +548,7 @@ mod tests {
         .unwrap();
         let path = create_file(
             &root.source,
-            "package/strow.d/pre-install",
+            "package/strow.d/pre_install",
             "#!/usr/bin/env bash\nexit 1",
         )
         .unwrap();
@@ -578,7 +578,7 @@ mod tests {
         let root = create_dirs();
         let path = create_file(
             &root.source,
-            "package/strow.d/post-install",
+            "package/strow.d/post_install",
             "#!/usr/bin/env bash\nenv | grep STROW | sort > env",
         )
         .unwrap();
