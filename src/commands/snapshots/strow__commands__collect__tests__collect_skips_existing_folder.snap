@@ -22,8 +22,8 @@ target
     "test -e target/p",
     "test -e source/package/p",
     "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
     "test -f source/package/strow.d/pre-install",
-    "test -f source/package/strowignore.txt",
     "ls source/package",
     "test -e target/p",
     "test -d source/package/p",
@@ -31,6 +31,6 @@ target
     "ls source/package/p",
     "test -e target/p/package.conf",
     "test -d source/package/p/package.conf",
-    "ls -l target/p/package.conf",
+    "cmp target/p/package.conf source/package/p/package.conf",
     "test -f source/package/strow.d/post-install",
 ]

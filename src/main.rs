@@ -109,7 +109,7 @@ fn read_config(cli_args: &CliArgs) -> Option<Config> {
             })
         })
         .filter(|path| path.exists() || config_path.is_some())
-        .map(|dir| match config::load_config(&dir) {
+        .map(|file| match config::load_config(&file) {
             Ok(config) => config,
             Err(e) => {
                 match e.source() {
@@ -118,5 +118,11 @@ fn read_config(cli_args: &CliArgs) -> Option<Config> {
                 }
                 exit(1)
             }
+        })
+        .map(|mut config| {
+            if let Some(mode) = cli_args.mode() {
+                let _ = config.mode.insert(mode);
+            }
+            config
         })
 }

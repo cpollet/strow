@@ -80,6 +80,7 @@ impl Command for Uninstall {
 }
 
 impl Uninstall {
+    /// Removes files from `target` that are present in `source`.
     fn uninstall_dir(
         source: &Path,
         target: &Path,
@@ -99,15 +100,13 @@ impl Uninstall {
                     if let Err(e) = Self::uninstall_dir(source, &target, fs, true) {
                         eprintln!("Could not uninstall {}: {}", target.display(), e);
                     }
-                } else if let Ok(symlink) = fs.read_link(&target)
-                    && symlink == source
-                {
+                } else if fs.are_same(&target, source) {
                     if let Err(e) = fs.remove_file(target.as_ref()) {
                         eprintln!("Could not remove {}: {}", target.display(), e);
                     }
                 } else {
                     eprintln!(
-                        "{} is not a symlink to {}",
+                        "{} is not identical to {}; skipping",
                         target.display(),
                         source.display()
                     );
@@ -129,6 +128,7 @@ impl Uninstall {
         Ok(())
     }
 
+    /// Deletes symlinks from `target` that point to an inexistent file in `source`.
     fn uninstall_full(
         source: &Path,
         target: &Path,
@@ -143,6 +143,7 @@ impl Uninstall {
                     continue;
                 }
 
+                // todo fix error reporting
                 fs.remove_file(from)
                     .context(format!("Could not remove symlink {}", to.display()))?;
 
@@ -150,10 +151,12 @@ impl Uninstall {
                     && parent != target
                     && fs
                         .read_dir(parent)
+                        // todo fix error reporting
                         .context(format!("Could not read {}", to.display()))?
                         .is_empty()
                 {
                     fs.remove_dir(parent)
+                        // todo fix error reporting
                         .context(format!("Could not remove {}", to.display()))?;
                 }
             }
@@ -170,11 +173,13 @@ impl Uninstall {
         let mut paths = Vec::new();
         for entry in fs
             .read_dir(target)
+            // todo fix error reporting
             .with_context(|| format!("Failed to read target {}", target.display()))?
         {
             let target = entry.path();
 
             if fs.is_dir(target) {
+                // todo fix error reporting
                 paths.append(&mut Self::collect_invalid_symlinks(source, target, fs)?);
             } else if fs.is_symlink(target) {
                 match fs.read_link(target) {

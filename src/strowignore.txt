@@ -1,8 +1,6 @@
-# strow files
 ^strowignore.txt
 ^strow.d/
 
-# git files
 \.git
 \.gitignore
 \.gitmodules
@@ -11,8 +9,6 @@
 ^LICENSE.*
 ^COPYING.*
 
-# yadm alt. files
 .*##.*
 
-# macOS
 .DS_Store

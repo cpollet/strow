@@ -26,6 +26,10 @@ where
         self.0.is_symlink(path)
     }
 
+    fn are_same(&self, a: &Path, b: &Path) -> bool {
+        self.0.are_same(a, b)
+    }
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
         self.0.read_dir(path)
     }
@@ -43,6 +47,14 @@ where
     }
 
     fn create_symlink(&mut self, _from: &Path, _to: &Path) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn create_hardlink(&mut self, _from: &Path, _to: &Path) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn copy_file(&mut self, _from: &Path, _to: &Path) -> anyhow::Result<()> {
         Ok(())
     }
 
@@ -126,6 +138,22 @@ mod tests {
     fn test_create_symlink() {
         let mut fs = ReadonlyFilesystem(RecordingFilesystem::from(NoopFilesystem));
         fs.create_symlink(Path::new("/path/to/file1"), Path::new("/path/to/file2"))
+            .unwrap();
+        assert_snapshot!(format!("{:#?}", fs.records("")));
+    }
+
+    #[test]
+    fn test_create_hardlink() {
+        let mut fs = ReadonlyFilesystem(RecordingFilesystem::from(NoopFilesystem));
+        fs.create_hardlink(Path::new("/path/to/file1"), Path::new("/path/to/file2"))
+            .unwrap();
+        assert_snapshot!(format!("{:#?}", fs.records("")));
+    }
+
+    #[test]
+    fn test_copy_file() {
+        let mut fs = ReadonlyFilesystem(RecordingFilesystem::from(NoopFilesystem));
+        fs.copy_file(Path::new("/path/to/file1"), Path::new("/path/to/file2"))
             .unwrap();
         assert_snapshot!(format!("{:#?}", fs.records("")));
     }

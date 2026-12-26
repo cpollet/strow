@@ -22,12 +22,14 @@ mkdir -p playground/dotfiles/cli/strow.d
 echo -e "#!/usr/bin/env bash
 strow install nvim term
 " > playground/dotfiles/cli/strow.d/post-install
+
 echo -e "#!/usr/bin/env bash
 strow uninstall nvim term
 " > playground/dotfiles/cli/strow.d/post-uninstall
 
 mkdir -p playground/dotfiles/tmux/.config/tmux
 echo 'tmux.conf' > playground/dotfiles/tmux/.config/tmux/tmux.conf
+
 mkdir -p playground/dotfiles/tmux/strow.d
 echo "
 HOME               | \$HOME
@@ -42,22 +44,34 @@ STROW_ARCH         | \$STROW_ARCH
 STROW_CFG_CUSTOM   | \$STROW_CFG_CUSTOM
 STROW_CLI_CUSTOM   | \$STROW_CLI_CUSTOM
 " > playground/dotfiles/tmux/tmux-home.conf.tmpl
+
 echo "#!/usr/bin/env bash
 cat tmux-home.conf.tmpl | envsubst > .config/tmux/tmux-home.conf
 " > playground/dotfiles/tmux/strow.d/pre-install
 
 mkdir -p playground/dotfiles/zsh
 echo '.zshrc' > playground/dotfiles/zsh/.zshrc
-echo -n 'my-secret-password' > playground/dotfiles/zsh/.password
+
 mkdir -p playground/dotfiles/zsh/strow.d
+
+echo -e "#!/usr/bin/env bash
+rm -f .password 2>/dev/null
+" > playground/dotfiles/zsh/strow.d/post-uninstall
+
+mkdir -p playground/dotfiles/password/strow.d
+
+echo -n 'my-secret-password' > playground/dotfiles/password/.password
+
 gpg \
   --passphrase password \
   --pinentry-mode loopback \
   --batch \
   --cipher-algo AES256 \
-  --output playground/dotfiles/zsh/password.gpg \
-  --symmetric playground/dotfiles/zsh/.password
-rm playground/dotfiles/zsh/.password
+  --output playground/dotfiles/password/password.gpg \
+  --symmetric playground/dotfiles/password/.password
+
+rm playground/dotfiles/password/.password
+
 echo "#!/usr/bin/env bash
 #echo \"from: \$(pwd) to \$1\"
 echo \"password is 'password'\"
@@ -65,17 +79,21 @@ echo \"hit enter to continue to decrypt\"
 read
 gpg --output .password --decrypt password.gpg
 chmod 600 .password
-" > playground/dotfiles/zsh/strow.d/pre-install
-echo -e "#!/usr/bin/env bash
-rm -f .password 2>/dev/null
-" > playground/dotfiles/zsh/strow.d/post-uninstall
-echo "/password.gpg" > playground/dotfiles/zsh/strowignore.txt
+" > playground/dotfiles/password/strow.d/pre-install
+
+echo -e "ignores:
+  - /password.gpg
+mode: copy
+" > playground/dotfiles/password/strow.d/config.yml
+
 
 echo "
 tmux
 zsh
+password
 term1
 " > playground/dotfiles/term
+
 echo "
 dircolors
 " > playground/dotfiles/term1

@@ -26,7 +26,7 @@ target
     "ls source/package/nested",
     "test -e target/nested/package.conf",
     "test -d source/package/nested/package.conf",
-    "ls -l target/nested/package.conf",
+    "cmp target/nested/package.conf source/package/nested/package.conf",
     "rm target/nested/package.conf",
     "test -d target/nested",
     "ls target/nested",

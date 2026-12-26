@@ -5,7 +5,7 @@
 [![Coveralls](https://img.shields.io/coverallsCoverage/github/cpollet/strow)](https://coveralls.io/github/cpollet/strow)
 
 
-Strow is a symlink manger inspired by [GNU Stow](https://www.gnu.org/software/stow/).
+Strow is a symlink manger inspired by [GNU Stow](https://www.gnu.org/software/stow/) and [chezmoi](https://www.chezmoi.io/).
 
 # Installation
 ```shell
@@ -38,15 +38,17 @@ templating, encryption, machine-specific files, or git integration, the aim is t
 feature-less as possible, while providing means of implementing such features. This is accomplished through the means
 of hooks.
 
-On top of the basic symlink management that is similar to what [stow](https://www.gnu.org/software/stow/) provides,
-strow can execute hooks that are simple executable files (shell scripts, Python scripts,
-binaries, etc.), see below.
+On top of the basic symlink, hardlink or copies management that is similar to what 
+[stow](https://www.gnu.org/software/stow/) or [chezmoi](https://www.chezmoi.io/) provide, strow can execute hooks that
+are simple executable files (shell scripts, Python scripts, binaries, etc.), see below.
 
 ### Available commands
  * `list` list packages
- * `install` install packages (create symlinks), executing `pre-install` and `post-install` hooks if the executables
-    exist
- * `uninstall` the reverse of `install`, executing `pre-uninstall` and `post-uninstall` 
+ * `install` install packages (create symlinks, hardlinks or copies files), executing `pre-install` and `post-install`
+   hooks if the executables exist
+ * `uninstall` the reverse of `install`, executing `pre-uninstall` and `post-uninstall`; is it worth noting that if
+   the file present in the target is not identical to the same as the one in the source, it is not deleted from the
+   target
  * `reinstall` an `uninstall` followed by an `install`
  * `collect` moves files into a package and create symlinks in place
  * `check` checks and optionally cleans invalid symlinks
@@ -69,25 +71,33 @@ env:
   # environment variables, see 'Hooks' section
   name: value                     # same as -e name=value` cli argument
 ignores:
-  # see 'strowignore.txt' section
+  # see 'ignores' section
   - .*\.tmpl
+# see 'mode' section
+mode: symlink
 ```
 
-### strowignore.txt
-When a `strowignore.txt` file is found at the root of a package
-(`package/strowignore.txt`), each non-empty line that do not start with `#` is used as a
-[regular expression](https://docs.rs/regex/latest/regex/#syntax) that is matched against
-source file. If the source file matches any of the expressions, the symlink is not created.
+Additionally, configuration can be extended at the package level. This is done by creating a `config.yml` file in the
+`strow.d` directory at the root of packages.
 
-If the regular expression must start with `#`, then it must be escaped with `\`: `\#`. This is the only case where a
-character can be escaped. The rest of the line is read as
-is, i.e. `some\#filename` is read exactly as `some\#filename` and not as `some#filename`.
+The root config and the package config are merges as such:
+ - `env.strow_home` and `env.home` are taken from the root config; setting them in the package config is an error;
+ - `env.*` are appended to the root config, identical keys overrides the root config ones;
+ - `ignores` elements are appended
+ - `mode` overrides the root config `mode`
 
-If the expression starts with either `^` or `/`, it is anchored to the package's root. This
-means that the file `package/file.txt` will me matched against `/file\.txt` but the file
-`package/dir/file.txt` will not.
+### ignores
+Every element of the `ignores` list is used as a
+[regular expression](https://docs.rs/regex/latest/regex/#syntax) that is matched against source file. If the source
+file matches any of the expressions, the symlink is not created.
+
+If the expression starts with either `^` or `/`, it is anchored to the package's root. This means that the file
+`package/file.txt` will be matched against `/file\.txt` but the file `package/dir/file.txt` will not.
 
 An expression that ends with `/` will only match directories.
+
+### mode
+One of `symlink` (default), `copy`, and `hardlink`.
 
 ### Meta-packages
 Meta-packages exist in order to be able to group several packages together to install,

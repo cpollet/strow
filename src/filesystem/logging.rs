@@ -35,6 +35,10 @@ where
         self.inner.is_symlink(path)
     }
 
+    fn are_same(&self, a: &Path, b: &Path) -> bool {
+        self.inner.are_same(a, b)
+    }
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
         self.inner.read_dir(path)
     }
@@ -61,6 +65,28 @@ where
         )
         .expect("can write to stdout");
         self.inner.create_symlink(from, to)
+    }
+
+    fn create_hardlink(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {
+        writeln!(
+            self.stdout,
+            "create hardlink {} -> {}",
+            to.display(),
+            from.display()
+        )
+        .expect("can write to stdout");
+        self.inner.create_hardlink(from, to)
+    }
+
+    fn copy_file(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {
+        writeln!(
+            self.stdout,
+            "create copy {} -> {}",
+            from.display(),
+            to.display(),
+        )
+        .expect("can write to stdout");
+        self.inner.copy_file(from, to)
     }
 
     fn remove_file(&mut self, path: &Path) -> anyhow::Result<()> {
@@ -167,6 +193,37 @@ mod tests {
             Path::new("/path/to/something2"),
         )
         .unwrap();
+        assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
+    }
+
+    #[test]
+    fn test_create_hardlink() {
+        let mut fs = LoggingFilesystem {
+            inner: NoopFilesystem,
+            stdout: Vec::new(),
+            stderr: Vec::new(),
+        };
+        fs.create_hardlink(
+            Path::new("/path/to/something1"),
+            Path::new("/path/to/something2"),
+        )
+        .unwrap();
+        assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
+    }
+
+    #[test]
+    fn test_create_copy() {
+        let mut fs = LoggingFilesystem {
+            inner: NoopFilesystem,
+            stdout: Vec::new(),
+            stderr: Vec::new(),
+        };
+        fs.copy_file(
+            Path::new("/path/to/something1"),
+            Path::new("/path/to/something2"),
+        )
+        .unwrap();
+        assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
     }
 
     #[test]

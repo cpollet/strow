@@ -86,9 +86,42 @@ where
                             .display()
                     )
                 }
+                Record::AreSame(a, b) => {
+                    format!(
+                        "cmp {} {}",
+                        a.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display(),
+                        b.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display()
+                    )
+                }
                 Record::CreateSymlink(from, to) => {
                     format!(
                         "ln -s {} {}",
+                        from.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display(),
+                        to.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display(),
+                    )
+                }
+                Record::CreateHardlink(from, to) => {
+                    format!(
+                        "ln {} {}",
+                        from.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display(),
+                        to.strip_prefix(prefix)
+                            .expect("path must start with prefix")
+                            .display(),
+                    )
+                }
+                Record::CopyFile(from, to) => {
+                    format!(
+                        "cp {} {}",
                         from.strip_prefix(prefix)
                             .expect("path must start with prefix")
                             .display(),
@@ -169,6 +202,13 @@ where
         self.inner.is_symlink(path)
     }
 
+    fn are_same(&self, a: &Path, b: &Path) -> bool {
+        self.records
+            .borrow_mut()
+            .push(Record::AreSame(a.to_path_buf(), b.to_path_buf()));
+        self.inner.are_same(a, b)
+    }
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>> {
         self.records
             .borrow_mut()
@@ -202,6 +242,20 @@ where
             .borrow_mut()
             .push(Record::CreateSymlink(from.to_path_buf(), to.to_path_buf()));
         self.inner.create_symlink(from, to)
+    }
+
+    fn create_hardlink(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {
+        self.records
+            .borrow_mut()
+            .push(Record::CreateHardlink(from.to_path_buf(), to.to_path_buf()));
+        self.inner.create_hardlink(from, to)
+    }
+
+    fn copy_file(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {
+        self.records
+            .borrow_mut()
+            .push(Record::CopyFile(from.to_path_buf(), to.to_path_buf()));
+        self.inner.copy_file(from, to)
     }
 
     fn remove_file(&mut self, path: &Path) -> anyhow::Result<()> {
@@ -248,7 +302,10 @@ pub enum Record {
     IsDir(PathBuf),
     IsFile(PathBuf),
     IsSymlink(PathBuf),
+    AreSame(PathBuf, PathBuf),
     CreateSymlink(PathBuf, PathBuf),
+    CreateHardlink(PathBuf, PathBuf),
+    CopyFile(PathBuf, PathBuf),
     RemoveFile(PathBuf),
     RemoveDir(PathBuf),
     Rename(PathBuf, PathBuf),
@@ -268,11 +325,14 @@ mod tests {
         fs.is_dir(Path::new("path"));
         fs.is_file(Path::new("path"));
         fs.is_symlink(Path::new("path"));
+        fs.are_same(Path::new("a"), Path::new("b"));
         let _ = fs.read_dir(Path::new("path"));
         let _ = fs.read_file(Path::new("path"));
         let _ = fs.read_link(Path::new("path"));
         let _ = fs.create_dir(Path::new("path"));
         let _ = fs.create_symlink(Path::new("from"), Path::new("to"));
+        let _ = fs.create_hardlink(Path::new("from"), Path::new("to"));
+        let _ = fs.copy_file(Path::new("from"), Path::new("to"));
         let _ = fs.remove_file(Path::new("path"));
         let _ = fs.remove_dir(Path::new("path"));
         let _ = fs.rename(Path::new("from"), Path::new("to"));

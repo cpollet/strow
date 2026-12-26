@@ -1,0 +1,5 @@
+---
+source: src/filesystem/readonly.rs
+expression: "format!(\"{:#?}\", fs.records(\"\"))"
+---
+[]

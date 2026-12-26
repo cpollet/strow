@@ -1,3 +1,4 @@
+use crate::config::Mode;
 use crate::domain::Package;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -8,6 +9,7 @@ pub fn parse_args() -> CliArgs {
 
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct CliArgs {
     #[clap(short, long)]
     pub dry: bool,
@@ -27,8 +29,32 @@ pub struct CliArgs {
     #[clap(short, long)]
     pub env: Vec<String>,
 
+    /// Creates symlinks (default)
+    #[clap(long, conflicts_with_all = &["hardlink", "copy"])]
+    pub symlink: bool,
+
+    /// Create hardlinks
+    #[clap(long, conflicts_with_all = &["symlink", "copy"])]
+    pub hardlink: bool,
+
+    /// Copy files
+    #[clap(long, conflicts_with_all = &["symlink", "hardlink"])]
+    pub copy: bool,
+
     #[clap(subcommand)]
     pub command: Commands,
+}
+
+impl CliArgs {
+    pub fn mode(&self) -> Option<Mode> {
+        match (self.symlink, self.hardlink, self.copy) {
+            (false, false, false) => None,
+            (true, false, false) => Some(Mode::Symlink),
+            (false, true, false) => Some(Mode::Hardlink),
+            (false, false, true) => Some(Mode::Copy),
+            _ => unreachable!("incompatible arguments"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Subcommand)]
@@ -83,4 +109,68 @@ pub struct Check {
     /// Automatically delete invalid symlinks
     #[clap(short, long)]
     pub clean: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_mode() {
+        let args = CliArgs {
+            dry: false,
+            verbose: false,
+            config: None,
+            source: None,
+            target: None,
+            env: vec![],
+            symlink: false,
+            hardlink: false,
+            copy: false,
+            command: Commands::List(List),
+        };
+        assert_eq!(args.mode(), None);
+
+        let args = CliArgs {
+            dry: false,
+            verbose: false,
+            config: None,
+            source: None,
+            target: None,
+            env: vec![],
+            symlink: true,
+            hardlink: false,
+            copy: false,
+            command: Commands::List(List),
+        };
+        assert_eq!(args.mode(), Some(Mode::Symlink));
+
+        let args = CliArgs {
+            dry: false,
+            verbose: false,
+            config: None,
+            source: None,
+            target: None,
+            env: vec![],
+            symlink: false,
+            hardlink: true,
+            copy: false,
+            command: Commands::List(List),
+        };
+        assert_eq!(args.mode(), Some(Mode::Hardlink));
+
+        let args = CliArgs {
+            dry: false,
+            verbose: false,
+            config: None,
+            source: None,
+            target: None,
+            env: vec![],
+            symlink: false,
+            hardlink: false,
+            copy: true,
+            command: Commands::List(List),
+        };
+        assert_eq!(args.mode(), Some(Mode::Copy));
+    }
 }

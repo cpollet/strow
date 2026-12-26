@@ -36,7 +36,7 @@ target
     "test -e target/strow.d",
     "test -e target/package.conf",
     "test -d source/package/package.conf",
-    "ls -l target/package.conf",
+    "cmp target/package.conf source/package/package.conf",
     "rm target/package.conf",
     "test -f source/package/strow.d/post-uninstall",
 ]

@@ -47,6 +47,9 @@ impl Check {
                     }
                 }
             }
+            // todo we may try to find the file in all packages
+            //  else if fs.is_file(target) {
+            //  }
 
             if self.clean && fs.is_dir(target) {
                 let is_empty = match fs.read_dir(target) {

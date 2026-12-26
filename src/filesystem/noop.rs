@@ -20,6 +20,10 @@ impl Filesystem for NoopFilesystem {
         false
     }
 
+    fn are_same(&self, _a: &Path, _b: &Path) -> bool {
+        false
+    }
+
     fn read_dir(&self, _path: &Path) -> anyhow::Result<Vec<Object>> {
         Ok(Vec::default())
     }
@@ -37,6 +41,14 @@ impl Filesystem for NoopFilesystem {
     }
 
     fn create_symlink(&mut self, _from: &Path, _to: &Path) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn create_hardlink(&mut self, _from: &Path, _to: &Path) -> anyhow::Result<()> {
+        Ok(())
+    }
+
+    fn copy_file(&mut self, _from: &Path, _to: &Path) -> anyhow::Result<()> {
         Ok(())
     }
 

@@ -12,14 +12,15 @@ source
    strow.d
     package.conf : "package.conf contents"
   strow.d
+   config.yml : "ignores:
+    - ignored
+    - ^root-ignored
+    - /root-other-ignored"
    ignored : "ignored contents"
   ignored : "ignored contents"
   package.conf : "package.conf contents"
   root-ignored : "ignored contents"
   root-other-ignored : "ignored contents"
-  strowignore.txt : "ignored
-^root-ignored
-/root-other-ignored"
 target
  folder
   root-ignored -> /source/package/folder/root-ignored
@@ -31,9 +32,8 @@ target
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
     "test -f source/package/strow.d/pre-install",
-    "test -f source/package/strowignore.txt",
-    "cat source/package/strowignore.txt",
     "ls source/package",
     "test -e target/folder",
     "test -d source/package/folder",

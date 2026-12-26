@@ -56,6 +56,8 @@ pub trait Filesystem {
 
     fn is_symlink(&self, path: &Path) -> bool;
 
+    fn are_same(&self, a: &Path, b: &Path) -> bool;
+
     fn read_dir(&self, path: &Path) -> anyhow::Result<Vec<Object>>;
 
     fn read_file(&self, path: &Path) -> anyhow::Result<String>;
@@ -65,6 +67,10 @@ pub trait Filesystem {
     fn create_dir(&mut self, path: &Path) -> anyhow::Result<()>;
 
     fn create_symlink(&mut self, from: &Path, to: &Path) -> anyhow::Result<()>;
+
+    fn create_hardlink(&mut self, from: &Path, to: &Path) -> anyhow::Result<()>;
+
+    fn copy_file(&mut self, from: &Path, to: &Path) -> anyhow::Result<()>;
 
     fn remove_file(&mut self, path: &Path) -> anyhow::Result<()>;
 

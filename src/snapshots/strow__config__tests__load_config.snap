@@ -1,0 +1,23 @@
+---
+source: src/config.rs
+expression: load_config(&file).unwrap()
+---
+Config {
+    env: Some(
+        Env {
+            strow_home: Some(
+                "playground/dotfiles",
+            ),
+            home: Some(
+                "playground/home",
+            ),
+            other: {
+                "cfg_custom": "from config file",
+            },
+        },
+    ),
+    ignores: [
+        ".*\\.tmpl",
+    ],
+    mode: None,
+}

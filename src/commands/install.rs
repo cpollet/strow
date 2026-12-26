@@ -1,9 +1,9 @@
-use crate::Env;
 use crate::cli::Install;
 use crate::commands::Command;
-use crate::config::Config;
+use crate::config::{Config, Mode};
 use crate::domain::resolve_packages;
 use crate::filesystem::{Filesystem, Object};
+use crate::{Env, config};
 use anyhow::{Context, anyhow};
 use regex::Regex;
 use std::borrow::Cow;
@@ -20,6 +20,32 @@ impl Command for Install {
                 .to_string();
             println!("Installing {package_name}...");
 
+            let config = match Self::load_config(
+                env,
+                &package.as_path().join("strow.d").join("config.yml"),
+            ) {
+                Some(package_config) => match package_config {
+                    Ok(package_config) => Cow::Owned(package_config.merge_into(config)),
+                    Err(e) => {
+                        match e.source() {
+                            Some(s) => {
+                                eprintln!(
+                                    "Could not load config for package {package_name}, skipping: {e}; {s}"
+                                );
+                            }
+                            None => {
+                                eprintln!(
+                                    "Could not load config for package {package_name}, skipping: {e}"
+                                );
+                            }
+                        }
+
+                        continue;
+                    }
+                },
+                None => Cow::Borrowed(config),
+            };
+
             let script = package.as_path().join("strow.d").join("pre-install");
             if env.fs.is_file(&script) {
                 println!("execute {}", script.display());
@@ -27,7 +53,7 @@ impl Command for Install {
                 match command
                     .current_dir(package)
                     .arg(&env.home)
-                    .envs(env.hooks_exec_env(config))
+                    .envs(env.hooks_exec_env(&config))
                     .status()
                 {
                     Ok(status) => {
@@ -50,13 +76,15 @@ impl Command for Install {
                 }
             }
 
-            let ignore = Self::build_ignore_list(
-                env,
-                &config.ignores,
-                &package_name,
-                &package.as_path().join("strowignore.txt"),
-            );
-            self.install_dir(package, &env.home, env.fs, &ignore)?;
+            let ignore = Self::build_ignore_list(&package_name, env, &config);
+
+            self.install_dir(
+                package,
+                &env.home,
+                env.fs,
+                &ignore,
+                config.mode.unwrap_or_default(),
+            )?;
 
             let script = package.as_path().join("strow.d").join("post-install");
             if env.fs.is_file(&script) {
@@ -65,7 +93,7 @@ impl Command for Install {
                 match command
                     .current_dir(package)
                     .arg(&env.home)
-                    .envs(env.hooks_exec_env(config))
+                    .envs(env.hooks_exec_env(&config))
                     .status()
                 {
                     Ok(status) => {
@@ -91,6 +119,7 @@ impl Install {
         target: &Path,
         fs: &mut dyn Filesystem,
         ignores: &[Regex],
+        mode: Mode,
     ) -> anyhow::Result<()> {
         let entries = fs
             .read_dir(source)
@@ -121,26 +150,27 @@ impl Install {
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    if let Err(e) = self.install_dir(source, &target, fs, ignores) {
+                    if let Err(e) = self.install_dir(source, &target, fs, ignores, mode) {
                         eprintln!("Failed to install {}: {e}", target.display());
                     }
-                } else if let Ok(symlink) = fs.read_link(&target)
-                    && symlink == source
-                {
-                    // nothing
+                } else if fs.are_same(&target, source) {
+                    // nothing to do
                 } else {
-                    eprintln!("{} already exists", target.display());
+                    eprintln!(
+                        "{} already exists and is different; skipping",
+                        target.display()
+                    );
                 }
             } else if fs.is_dir(source) {
                 if let Err(e) = fs
                     .create_dir(&target)
-                    .and_then(|()| self.install_dir(source, &target, fs, ignores))
+                    .and_then(|()| self.install_dir(source, &target, fs, ignores, mode))
                 {
                     eprintln!("Failed to install {}: {e}", target.display());
                 }
-            } else if let Err(e) = fs.create_symlink(source, &target) {
+            } else if let Err(e) = Self::install_file(fs, mode, source, &target) {
                 eprintln!(
-                    "Failed to create symlink {} -> {}: {e}",
+                    "Failed to install {} -> {}: {e}",
                     target.display(),
                     source.display()
                 );
@@ -150,81 +180,59 @@ impl Install {
         Ok(())
     }
 
-    fn build_ignore_list(
-        env: &mut Env,
-        ignores: &[String],
-        package_name: &str,
-        ignorefile: &Path,
-    ) -> Vec<Regex> {
+    fn install_file(
+        fs: &mut dyn Filesystem,
+        mode: Mode,
+        source: &Path,
+        target: &Path,
+    ) -> anyhow::Result<()> {
+        match mode {
+            Mode::Symlink => fs.create_symlink(source, target),
+            Mode::Hardlink => fs.create_hardlink(source, target),
+            Mode::Copy => fs.copy_file(source, target),
+        }
+    }
+
+    fn load_config(env: &mut Env, config_path: &Path) -> Option<anyhow::Result<Config>> {
         env.fs
-            .is_file(ignorefile)
-            .then(|| {
-                env.fs
-                    .read_file(ignorefile)
-                    .inspect_err(|e| {
-                        eprintln!("Could not read {}: {}", ignorefile.display(), e);
-                    })
-                    .ok()
-            })
-            .flatten()
-            .unwrap_or_default()
-            .split('\n')
-            .enumerate()
-            .map(|(i, s)| (i, s, ignorefile.display().to_string()))
-            .chain(
-                ignores
-                    .iter()
-                    .enumerate()
-                    .map(|(i, line)| (i, line.as_str(), "config".to_string())),
-            )
+            .is_file(config_path)
+            .then(|| config::load_config(config_path))
+    }
+
+    fn build_ignore_list(package_name: &str, env: &mut Env, config: &Config) -> Vec<Regex> {
+        config
+            .ignores
+            .iter()
+            .map(String::as_str)
             .chain(
                 include_str!("../strowignore.txt")
                     .split('\n')
-                    .enumerate()
-                    .map(|(i, line)| (i, line, "hardcoded".to_string())),
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty()),
             )
-            .map(|(index, line, source)| (index, line.trim(), source))
-            .filter(|(_, line, _)| !line.starts_with('#'))
-            .map(|(index, line, source)| {
-                if line.starts_with("\\#") {
-                    (index, &line[1..], source)
-                } else {
-                    (index, line, source)
+            .map(|line| {
+                match line
+                    .strip_prefix(|c| c == '^' || c == '/')
+                    .map_or((line, false), |line| (line, true))
+                {
+                    (line, true) => format!(
+                        "{}/{}/{}",
+                        regex::escape(env.strow_home.display().to_string().as_str()),
+                        regex::escape(package_name),
+                        line.strip_prefix("/").unwrap_or(line)
+                    ),
+
+                    (line, false) => format!(
+                        "{}/{}/(.*/)*{}",
+                        regex::escape(env.strow_home.display().to_string().as_str()),
+                        regex::escape(package_name),
+                        line.strip_prefix("/").unwrap_or(line)
+                    ),
                 }
             })
-            .filter_map(|(i, line, source)| match line {
-                "" => None,
-                line => {
-                    match line
-                        .strip_prefix(|c| c == '^' || c == '/')
-                        .map_or((line, false), |line| (line, true))
-                    {
-                        (line, true) => Some((
-                            i,
-                            format!(
-                                "{}/{}/{}",
-                                regex::escape(env.strow_home.display().to_string().as_str()),
-                                regex::escape(package_name),
-                                line.strip_prefix("/").unwrap_or(line)
-                            ),
-                            source,
-                        )),
-                        (line, false) => Some((
-                            i,
-                            format!(
-                                "{}/{}/(.*/)*{}",
-                                regex::escape(env.strow_home.display().to_string().as_str()),
-                                regex::escape(package_name),
-                                line.strip_prefix("/").unwrap_or(line)
-                            ),
-                            source,
-                        )),
-                    }
-                }
-            })
-            .filter_map(|(line, pattern, source)| {
+            .filter_map(|pattern| {
                 Regex::new(&pattern)
-                    .inspect_err(|e| eprintln!("Invalid pattern at line {line} in {source}: {e}"))
+                    .inspect_err(|e| eprintln!("Invalid pattern {pattern}: {e}"))
                     .ok()
             })
             .collect::<Vec<_>>()
@@ -235,6 +243,7 @@ impl Install {
 mod tests {
     use super::*;
     use crate::commands::tests::{Tree, assert_result, create_dirs, create_file};
+    use crate::config::ConfigBuilder;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
     use crate::{config, env};
@@ -256,6 +265,48 @@ mod tests {
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
+        .unwrap();
+
+        assert_result!(root.root, fs);
+    }
+
+    #[test]
+    fn test_install_creates_hardlink() {
+        let root = create_dirs();
+
+        create_file(&root.source, "package/package.conf", "package.conf content").unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+        Install {
+            dotfiles: false,
+            packages: vec!["package".into()],
+        }
+        .execute(
+            &mut env,
+            &ConfigBuilder::default().with_mode(Mode::Hardlink).build(),
+        )
+        .unwrap();
+
+        assert_result!(root.root, fs);
+    }
+
+    #[test]
+    fn test_install_creates_copy() {
+        let root = create_dirs();
+
+        create_file(&root.source, "package/package.conf", "package.conf content").unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+        Install {
+            dotfiles: false,
+            packages: vec!["package".into()],
+        }
+        .execute(
+            &mut env,
+            &ConfigBuilder::default().with_mode(Mode::Copy).build(),
+        )
         .unwrap();
 
         assert_result!(root.root, fs);
@@ -420,8 +471,11 @@ mod tests {
         .unwrap();
         create_file(
             &root.source,
-            "package/strowignore.txt",
-            "ignored\n^root-ignored\n/root-other-ignored",
+            "package/strow.d/config.yml",
+            r"ignores:
+    - ignored
+    - ^root-ignored
+    - /root-other-ignored",
         )
         .unwrap();
         create_file(
@@ -560,30 +614,29 @@ mod tests {
     #[test]
     fn test_build_ignore_list() {
         let root = create_dirs();
-        let ignorefile = create_file(
+        let config = create_file(
             &root.source,
-            "package/strowignore.txt",
-            r"
-            ignored
-            ^root-ignored
-            /root-other-ignored
-            folder-ignored/
-            # a comment
-            \#not-a-comment
-            ",
+            "package/strow.d/config.yml",
+            r##"ignores:
+    - ignored
+    - ^root-ignored
+    - /root-other-ignored
+    - folder-ignored/
+    - "#not-a-comment"
+"##,
         )
         .unwrap();
+        let config = config::load_config(&config).unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
 
         let prefix = regex::escape(&root.source.display().to_string());
-        let regexes =
-            Install::build_ignore_list(&mut env, &["from-config".into()], "package", &ignorefile)
-                .iter()
-                .map(Regex::as_str)
-                .filter_map(|r| r.strip_prefix(&prefix).map(ToOwned::to_owned))
-                .collect::<Vec<_>>();
+        let regexes = Install::build_ignore_list("package", &mut env, &config)
+            .iter()
+            .map(Regex::as_str)
+            .filter_map(|r| r.strip_prefix(&prefix).map(ToOwned::to_owned))
+            .collect::<Vec<_>>();
 
         assert_debug_snapshot!(regexes);
     }
