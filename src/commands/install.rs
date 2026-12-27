@@ -3,7 +3,38 @@ use crate::cli::Install;
 use crate::commands::Command;
 use crate::config::Config;
 use crate::domain::resolve_packages;
+use anyhow::Context;
 use std::collections::HashSet;
+use std::io::Write;
+use std::process::{ExitStatus, Stdio};
+use std::{io, thread};
+
+struct TeeWriter<'a, W0: Write, W1: Write> {
+    w0: &'a mut W0,
+    w1: &'a mut W1,
+}
+
+impl<'a, W0: Write, W1: Write> TeeWriter<'a, W0, W1> {
+    fn new(w0: &'a mut W0, w1: &'a mut W1) -> Self {
+        Self { w0, w1 }
+    }
+}
+
+impl<'a, W0: Write, W1: Write> Write for TeeWriter<'a, W0, W1> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        // We have to use write_all() otherwise what happens if different
+        // amounts are written?
+        self.w0.write_all(buf)?;
+        self.w1.write_all(buf)?;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.w0.flush()?;
+        self.w1.flush()?;
+        Ok(())
+    }
+}
 
 impl Command for Install {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
@@ -36,14 +67,51 @@ impl Command for Install {
 
             if let Some(mut command) = package.pre_install(env, &config) {
                 println!("execute {command}");
-                match command.status() {
-                    Ok(status) => {
+                command.stdout(Stdio::piped());
+
+                let mut child = command.spawn().context("failed to execute process")?;
+                let mut child_stdout = child.stdout.take().expect("logic error getting stdout");
+                let process_result = thread::scope(|s| {
+                    let stdout_thread = s.spawn(|| -> io::Result<Vec<u8>> {
+                        let stdout = io::stdout();
+                        let mut stdout = stdout.lock();
+                        let mut stdout_log = Vec::<u8>::new();
+                        let mut tee = TeeWriter::new(&mut stdout, &mut stdout_log);
+                        io::copy(&mut child_stdout, &mut tee)?;
+                        Ok(stdout_log)
+                    });
+
+                    let status = child.wait().expect("child wasn't running");
+
+                    let stdout_log = stdout_thread.join().expect("stdout thread panicked")?;
+
+                    Ok::<(ExitStatus, Vec<u8>), anyhow::Error>((status, stdout_log))
+                });
+
+                match process_result {
+                    Ok((status, stdout, ..)) => {
                         if !status.success() {
                             println!(
                                 "{command} returned non-zero status code, skipping {package_name}",
                                 package_name = package.name()
                             );
                             continue;
+                        }
+                        for line in str::from_utf8(&stdout)
+                            .expect("stdout is utf-8")
+                            .split('\n')
+                            .filter_map(|l| l.strip_prefix("strow:"))
+                        {
+                            if let Some((cmd, args)) = line.split_once(':') {
+                                match cmd {
+                                    "link" => {
+                                        todo!("parse args")
+                                    }
+                                    other => eprintln!("Unknown command {other}"),
+                                }
+                            } else {
+                                eprintln!("Missing command");
+                            }
                         }
                     }
                     Err(e) => {

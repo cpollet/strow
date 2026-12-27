@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::fmt::{Display, Formatter};
 use std::path::{Component, Path, PathBuf};
+use std::process::Stdio;
 use std::{io, process, slice, vec};
 
 #[derive(Debug, Eq, PartialEq)]
@@ -385,6 +386,18 @@ pub struct Command {
 impl Command {
     pub fn status(&mut self) -> io::Result<process::ExitStatus> {
         self.command.status()
+    }
+
+    pub fn spawn(&mut self) -> io::Result<process::Child> {
+        self.command.spawn()
+    }
+
+    pub fn stdout<T>(&mut self, stdout: T) -> &mut Self
+    where
+        T: Into<Stdio>,
+    {
+        self.command.stdout(stdout);
+        self
     }
 }
 
