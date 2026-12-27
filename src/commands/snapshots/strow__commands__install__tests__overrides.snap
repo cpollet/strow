@@ -1,0 +1,30 @@
+---
+source: src/commands/install.rs
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+source
+ package
+  copied-file : "copied"
+  hardlinked-file : "hardlinked"
+  symlinked-file : "symlinked"
+target
+ copied-file : "copied"
+ hardlinked-file : "hardlinked"
+ symlinked-file -> /source/package/symlinked-file
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
+    "test -f source/package/strow.d/pre_install",
+    "ls source/package",
+    "test -e target/copied-file",
+    "test -d source/package/copied-file",
+    "cp source/package/copied-file target/copied-file",
+    "test -e target/hardlinked-file",
+    "test -d source/package/hardlinked-file",
+    "ln source/package/hardlinked-file target/hardlinked-file",
+    "test -e target/symlinked-file",
+    "test -d source/package/symlinked-file",
+    "ln -s source/package/symlinked-file target/symlinked-file",
+    "test -f source/package/strow.d/post_install",
+]

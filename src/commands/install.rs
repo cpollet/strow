@@ -76,14 +76,17 @@ impl Command for Install {
                 }
             }
 
-            let ignore = Self::build_ignore_list(&package_name, env, &config);
+            // todo: merge ignores and overrides?
+            let ignores = Self::build_ignore_list(&package_name, env, &config);
+            let overrides = Self::build_overrides(&package_name, env, &config);
 
             self.install_dir(
                 package,
                 &env.home,
                 env.fs,
-                &ignore,
+                &ignores,
                 config.mode.unwrap_or_default(),
+                &overrides,
             )?;
 
             let script = package.as_path().join("strow.d").join("post_install");
@@ -120,6 +123,7 @@ impl Install {
         fs: &mut dyn Filesystem,
         ignores: &[Regex],
         mode: Mode,
+        overrides: &[(Mode, Regex)],
     ) -> anyhow::Result<()> {
         let entries = fs
             .read_dir(source)
@@ -150,7 +154,8 @@ impl Install {
 
             if fs.exists(&target) {
                 if fs.is_dir(source) && fs.is_dir(&target) {
-                    if let Err(e) = self.install_dir(source, &target, fs, ignores, mode) {
+                    if let Err(e) = self.install_dir(source, &target, fs, ignores, mode, overrides)
+                    {
                         eprintln!("Failed to install {}: {e}", target.display());
                     }
                 } else if fs.are_same(&target, source) {
@@ -164,11 +169,11 @@ impl Install {
             } else if fs.is_dir(source) {
                 if let Err(e) = fs
                     .create_dir(&target)
-                    .and_then(|()| self.install_dir(source, &target, fs, ignores, mode))
+                    .and_then(|()| self.install_dir(source, &target, fs, ignores, mode, overrides))
                 {
                     eprintln!("Failed to install {}: {e}", target.display());
                 }
-            } else if let Err(e) = Self::install_file(fs, mode, source, &target) {
+            } else if let Err(e) = Self::install_file(fs, mode, overrides, source, &target) {
                 eprintln!(
                     "Failed to install {} -> {}: {e}",
                     target.display(),
@@ -183,9 +188,18 @@ impl Install {
     fn install_file(
         fs: &mut dyn Filesystem,
         mode: Mode,
+        overrides: &[(Mode, Regex)],
         source: &Path,
         target: &Path,
     ) -> anyhow::Result<()> {
+        let mode = match overrides
+            .iter()
+            .find(|(_mode, regex)| regex.is_match(&source.display().to_string()))
+        {
+            Some((mode, ..)) => *mode,
+            None => mode,
+        };
+
         match mode {
             Mode::Symlink => fs.create_symlink(source, target),
             Mode::Hardlink => fs.create_hardlink(source, target),
@@ -232,6 +246,45 @@ impl Install {
             .filter_map(|pattern| {
                 Regex::new(&pattern)
                     .inspect_err(|e| eprintln!("Invalid pattern {pattern}: {e}"))
+                    .ok()
+            })
+            .collect::<Vec<_>>()
+    }
+
+    fn build_overrides(package_name: &str, env: &mut Env, config: &Config) -> Vec<(Mode, Regex)> {
+        config
+            .mode_overrides
+            .iter()
+            .map(|o| {
+                match o
+                    .regex
+                    .strip_prefix(|c| c == '^' || c == '/')
+                    .map_or((o.regex.as_str(), false), |line| (line, true))
+                {
+                    (line, true) => (
+                        o.mode,
+                        format!(
+                            "^{}/{}/{}",
+                            regex::escape(env.strow_home.display().to_string().as_str()),
+                            regex::escape(package_name),
+                            line
+                        ),
+                    ),
+                    (line, false) => (
+                        o.mode,
+                        format!(
+                            "^{}/{}/(.*/)*{}",
+                            regex::escape(env.strow_home.display().to_string().as_str()),
+                            regex::escape(package_name),
+                            line
+                        ),
+                    ),
+                }
+            })
+            .filter_map(|(mode, pattern)| {
+                Regex::new(&pattern)
+                    .inspect_err(|e| eprintln!("Invalid pattern {pattern}: {e}"))
+                    .map(|regex| (mode, regex))
                     .ok()
             })
             .collect::<Vec<_>>()
@@ -526,7 +579,7 @@ mod tests {
         }
         .execute(
             &mut env,
-            &config::ConfigBuilder::default()
+            &ConfigBuilder::default()
                 .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
                 .build(),
         )
@@ -562,7 +615,7 @@ mod tests {
         }
         .execute(
             &mut env,
-            &config::ConfigBuilder::default()
+            &ConfigBuilder::default()
                 .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
                 .build(),
         )
@@ -601,7 +654,7 @@ mod tests {
         }
         .execute(
             &mut env,
-            &config::ConfigBuilder::default()
+            &ConfigBuilder::default()
                 .with_env(config::EnvBuilder::default().add_env("cfg_var", "cfg_val"))
                 .build(),
         )
@@ -642,6 +695,69 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_debug_snapshot!(regexes);
+    }
+
+    #[test]
+    fn test_build_overrides() {
+        let root = create_dirs();
+        let config = create_file(
+            &root.source,
+            "package/strow.d/config.yml",
+            r"mode_overrides:
+    - mode: copy
+      regex: copied-file
+    - mode: symlink
+      regex: symlinked-file
+    - mode: hardlink
+      regex: hardlinked-file
+",
+        )
+        .unwrap();
+        let config = config::load_config(&config).unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+
+        let prefix = regex::escape(&root.source.display().to_string());
+        let regexes = Install::build_overrides("package", &mut env, &config)
+            .iter()
+            .map(|(mode, regex)| (mode, regex.as_str()))
+            .filter_map(|(mode, regex)| {
+                regex
+                    .strip_prefix("^")
+                    .and_then(|r| r.strip_prefix(&prefix))
+                    .map(|s| (*mode, s.to_owned()))
+            })
+            .collect::<Vec<_>>();
+
+        assert_debug_snapshot!(regexes);
+    }
+
+    #[test]
+    fn test_overrides() {
+        let root = create_dirs();
+        create_file(&root.source, "package/copied-file", "copied").unwrap();
+        create_file(&root.source, "package/symlinked-file", "symlinked").unwrap();
+        create_file(&root.source, "package/hardlinked-file", "hardlinked").unwrap();
+
+        let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
+        let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
+
+        Install {
+            dotfiles: false,
+            packages: vec!["package".into()],
+        }
+        .execute(
+            &mut env,
+            &ConfigBuilder::default()
+                .add_override(Mode::Copy, "/copied-file")
+                .add_override(Mode::Symlink, "/symlinked-file")
+                .add_override(Mode::Hardlink, "/hardlinked-file")
+                .build(),
+        )
+        .unwrap();
+
+        assert_result!(root.root, fs);
     }
 
     #[test]

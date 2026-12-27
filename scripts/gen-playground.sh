@@ -63,7 +63,7 @@ mkdir -p playground/dotfiles/password/strow.d
 echo -n 'my-secret-password' > playground/dotfiles/password/.password
 
 gpg \
-  --passphrase password \
+  --passphrase p \
   --pinentry-mode loopback \
   --batch \
   --cipher-algo AES256 \
@@ -74,7 +74,7 @@ rm playground/dotfiles/password/.password
 
 echo "#!/usr/bin/env bash
 #echo \"from: \$(pwd) to \$1\"
-echo \"password is 'password'\"
+echo \"password is 'p'\"
 echo \"hit enter to continue to decrypt\"
 read
 gpg --output .password --decrypt password.gpg
@@ -83,7 +83,9 @@ chmod 600 .password
 
 echo -e "ignores:
   - /password.gpg
-mode: copy
+mode_overrides:
+  - mode: copy
+    regex: \.password
 " > playground/dotfiles/password/strow.d/config.yml
 
 

@@ -3,21 +3,35 @@ source: src/config.rs
 expression: load_config(&file).unwrap()
 ---
 Config {
-    env: Some(
-        Env {
-            strow_home: Some(
-                "playground/dotfiles",
-            ),
-            home: Some(
-                "playground/home",
-            ),
-            other: {
-                "cfg_custom": "from config file",
-            },
+    env: Env {
+        strow_home: Some(
+            "playground/dotfiles",
+        ),
+        home: Some(
+            "playground/home",
+        ),
+        other: {
+            "cfg_custom": "from config file",
         },
-    ),
+    },
     ignores: [
         ".*\\.tmpl",
     ],
-    mode: None,
+    mode: Some(
+        Symlink,
+    ),
+    mode_overrides: [
+        ModeOverride {
+            mode: Copy,
+            regex: "/copy",
+        },
+        ModeOverride {
+            mode: Symlink,
+            regex: "/symlink",
+        },
+        ModeOverride {
+            mode: Hardlink,
+            regex: "/hardlink",
+        },
+    ],
 }

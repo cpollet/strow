@@ -23,26 +23,14 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
         env: &'cli [String],
     ) -> anyhow::Result<Self> {
         let strow_home = source
-            .or_else(|| {
-                config
-                    .env
-                    .as_ref()
-                    .and_then(|e| e.strow_home.as_ref())
-                    .map(PathBuf::from)
-            })
+            .or_else(|| config.env.strow_home.as_ref().map(PathBuf::from))
             .or_else(|| env::var("STROW_HOME").ok().map(PathBuf::from))
             .or_else(|| env::current_dir().ok())
             .and_then(|s| s.canonicalize().ok())
             .ok_or(anyhow!("Could not determine source directory."))?;
 
         let home = target
-            .or_else(|| {
-                config
-                    .env
-                    .as_ref()
-                    .and_then(|e| e.home.as_ref())
-                    .map(PathBuf::from)
-            })
+            .or_else(|| config.env.home.as_ref().map(PathBuf::from))
             .or_else(|| env::var("STROW_TARGET").ok().map(PathBuf::from))
             .or_else(env::home_dir)
             .and_then(|s| s.canonicalize().ok())
@@ -89,15 +77,14 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
             ("STROW_ARCH".into(), whoami::cpu_arch().to_string().into()),
         ]);
 
-        if let Some(config_env) = config.env.as_ref() {
-            config_env
-                .other
-                .iter()
-                .map(|(k, v)| (format!("STROW_{}", k.to_uppercase()).into(), v.into()))
-                .for_each(|(key, val)| {
-                    env.insert(key, val);
-                });
-        }
+        config
+            .env
+            .other
+            .iter()
+            .map(|(k, v)| (format!("STROW_{}", k.to_uppercase()).into(), v.into()))
+            .for_each(|(key, val)| {
+                env.insert(key, val);
+            });
 
         self.cli_env
             .iter()

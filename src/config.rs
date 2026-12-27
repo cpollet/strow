@@ -1,6 +1,4 @@
-use anyhow::Context;
 use serde::Deserialize;
-use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -14,33 +12,27 @@ where
     P: AsRef<Path>,
 {
     let path = path.as_ref();
-    serde_saphyr::from_str(
-        fs::read_to_string(path)
-            .context(format!("Could not read config file {}", path.display()))?
-            .as_str(),
-    )
-    .context(format!("Could not parse config file {}", path.display()))
+    Ok(serde_saphyr::from_str(fs::read_to_string(path)?.as_str())?)
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct Config {
-    pub env: Option<Env>,
+    #[serde(default)]
+    pub env: Env,
     #[serde(default)]
     pub ignores: Vec<String>,
     pub mode: Option<Mode>,
+    #[serde(default)]
+    pub mode_overrides: Vec<ModeOverride>,
 }
 
 impl Config {
     #[must_use]
     pub fn merge_into(mut self, other: &Self) -> Self {
-        if self.env.as_ref().is_some_and(|env| env.home.is_some()) {
+        if self.env.home.is_some() {
             eprintln!("WARNING: cannot override env.home, ignoring");
         }
-        if self
-            .env
-            .as_ref()
-            .is_some_and(|env| env.strow_home.is_some())
-        {
+        if self.env.strow_home.is_some() {
             eprintln!("WARNING: cannot override env.strow_home, ignoring");
         }
 
@@ -49,26 +41,31 @@ impl Config {
         ignores.append(&mut self.ignores);
         self.ignores = ignores;
 
-        let env_map = self.env.map(|e| e.other).unwrap_or_default();
-        let other_env_map = other
-            .env
-            .as_ref()
-            .map(|env| Cow::Borrowed(&env.other))
-            .unwrap_or_default();
+        let mut mode_overrides =
+            Vec::with_capacity(self.mode_overrides.len() + other.mode_overrides.len());
+        other
+            .mode_overrides
+            .iter()
+            .for_each(|i| mode_overrides.push(i.clone()));
+        mode_overrides.append(&mut self.mode_overrides);
+        self.mode_overrides = mode_overrides;
+
+        let env_map = self.env.other;
+        let other_env_map = &other.env.other;
 
         let mut final_map = HashMap::with_capacity(env_map.len() + other_env_map.len());
-        for (k, v) in other_env_map.iter() {
+        for (k, v) in other_env_map {
             final_map.insert(k.clone(), v.clone());
         }
         for (k, v) in &env_map {
             final_map.insert(k.clone(), v.clone());
         }
 
-        self.env = Some(Env {
-            strow_home: other.env.as_ref().and_then(|e| e.strow_home.clone()),
-            home: other.env.as_ref().and_then(|e| e.home.clone()),
+        self.env = Env {
+            strow_home: other.env.strow_home.clone(),
+            home: other.env.home.clone(),
             other: final_map,
-        });
+        };
 
         self
     }
@@ -91,12 +88,19 @@ pub enum Mode {
     Copy,
 }
 
+#[derive(Deserialize, Default, Debug, Clone, Eq, PartialEq)]
+pub struct ModeOverride {
+    pub mode: Mode,
+    pub regex: String,
+}
+
 #[cfg(test)]
 #[derive(Default)]
 pub struct ConfigBuilder {
     env: Env,
     ignores: Vec<String>,
     mode: Option<Mode>,
+    mode_overrides: Vec<ModeOverride>,
 }
 
 #[cfg(test)]
@@ -105,8 +109,9 @@ impl ConfigBuilder {
     pub fn build(self) -> Config {
         Config {
             mode: self.mode,
-            env: Some(self.env),
+            env: self.env,
             ignores: self.ignores,
+            mode_overrides: self.mode_overrides,
         }
     }
 
@@ -128,6 +133,15 @@ impl ConfigBuilder {
     #[must_use]
     pub fn add_ignore(mut self, ignore: &str) -> Self {
         self.ignores.push(ignore.to_string());
+        self
+    }
+
+    #[must_use]
+    pub fn add_override(mut self, mode: Mode, regex: &str) -> Self {
+        self.mode_overrides.push(ModeOverride {
+            mode,
+            regex: regex.to_string(),
+        });
         self
     }
 }
@@ -197,7 +211,15 @@ env:
   cfg_custom: "from config file"
 ignores:
   - .*\.tmpl
-        "#,
+mode: symlink
+mode_overrides:
+  - mode: copy
+    regex: /copy
+  - mode: symlink
+    regex: /symlink
+  - mode: hardlink
+    regex: /hardlink
+"#,
         )
         .unwrap();
 
@@ -216,6 +238,7 @@ ignores:
             )
             .add_ignore("c1_ignore")
             .with_mode(Mode::Symlink)
+            .add_override(Mode::Hardlink, "/hardlink")
             .build();
 
         let c2 = ConfigBuilder::default()
@@ -226,6 +249,7 @@ ignores:
             )
             .add_ignore("c2_ignore")
             .with_mode(Mode::Copy)
+            .add_override(Mode::Symlink, "/symlink")
             .build();
 
         let res = c2.merge_into(&c1);
@@ -245,6 +269,8 @@ ignores:
                 .add_ignore("c1_ignore")
                 .add_ignore("c2_ignore")
                 .with_mode(Mode::Copy)
+                .add_override(Mode::Hardlink, "/hardlink")
+                .add_override(Mode::Symlink, "/symlink")
                 .build()
         );
     }
