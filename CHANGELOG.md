@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/cpollet/strow/compare/v0.1.1...v0.2.0) - 2026-12-27
+
+### Added
+
+- add support for file-gained mode overrides
+- [**breaking**] rename pre-/post- hooks to pre_/post_
+- add copy or hardlinks instead of symlink option
+
+### Fixed
+
+- ignore pattern
+
+### Other
+
+- update README.md
+- reformat README.md
+
 ## [0.1.1](https://github.com/cpollet/strow/compare/v0.1.0...v0.1.1) - 2026-12-21
 
 ### Added
