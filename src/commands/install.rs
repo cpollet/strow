@@ -216,17 +216,16 @@ impl Install {
                     .map_or((line, false), |line| (line, true))
                 {
                     (line, true) => format!(
-                        "{}/{}/{}",
+                        "^{}/{}/{}",
                         regex::escape(env.strow_home.display().to_string().as_str()),
                         regex::escape(package_name),
-                        line.strip_prefix("/").unwrap_or(line)
+                        line
                     ),
-
                     (line, false) => format!(
-                        "{}/{}/(.*/)*{}",
+                        "^{}/{}/(.*/)*{}",
                         regex::escape(env.strow_home.display().to_string().as_str()),
                         regex::escape(package_name),
-                        line.strip_prefix("/").unwrap_or(line)
+                        line
                     ),
                 }
             })
@@ -635,7 +634,11 @@ mod tests {
         let regexes = Install::build_ignore_list("package", &mut env, &config)
             .iter()
             .map(Regex::as_str)
-            .filter_map(|r| r.strip_prefix(&prefix).map(ToOwned::to_owned))
+            .filter_map(|r| {
+                r.strip_prefix("^")
+                    .and_then(|r| r.strip_prefix(&prefix))
+                    .map(ToOwned::to_owned)
+            })
             .collect::<Vec<_>>();
 
         assert_debug_snapshot!(regexes);
