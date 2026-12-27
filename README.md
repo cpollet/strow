@@ -75,6 +75,9 @@ ignores:
   - .*\.tmpl
 # see 'mode' section
 mode: symlink
+mode_overrides:
+  - mode: copy
+    regex: /\.password
 ```
 
 Additionally, configuration can be extended at the package level. This is done by creating a `config.yml` file in the
@@ -98,6 +101,11 @@ An expression that ends with `/` will only match directories.
 
 ### mode
 One of `symlink` (default), `copy`, and `hardlink`.
+
+### mode_overrides
+In addition to the global or package-global mode specified with the `mode` configuration option, one can specify
+individual pattern to have their own dedicated mode. In the configuration example above, all files are installed as
+symlinks, but the `.password` located at the package root is copied rather than symlinked. 
 
 ### Meta-packages
 Meta-packages exist in order to be able to group several packages together to install,
