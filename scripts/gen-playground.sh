@@ -14,9 +14,33 @@ env:
   source: playground/dotfiles
   target: playground/home
   cfg_custom: \"from config file\"
+  profile: \$PROFILE
+  pgkmgr: \$PKGMGR
 ignores:
   - .*\.tmpl
-" > playground/dotfiles/strow/.config/strow/config.yml
+" > playground/dotfiles/strow/.config/strow/config.yml.tmpl
+mkdir -p playground/dotfiles/strow/strow.d
+echo ".*\.tmpl" > playground/dotfiles/strow/strowignore.txt
+echo "#!/usr/bin/env bash
+if command -v brew >/dev/null 2>&1; then
+  export PKGMGR=brew
+elif command -v apt >/dev/null 2>&1; then
+  export PKGMGR=apt
+elif command -v pacman >/dev/null 2>&1; then
+  export PKGMGR=pacman
+fi
+
+PS3=\"Enter a number: \"
+
+select PROFILE in personal work
+do
+    echo \"Selected profile: \$PROFILE\"
+    export PROFILE
+    break
+done
+
+cat .config/strow/config.yml.tmpl | envsubst > .config/strow/config.yml
+" > playground/dotfiles/strow/strow.d/pre-install
 
 mkdir -p playground/dotfiles/cli/strow.d
 echo -e "#!/usr/bin/env bash
