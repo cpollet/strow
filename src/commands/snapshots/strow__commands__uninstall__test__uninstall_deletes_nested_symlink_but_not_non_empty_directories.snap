@@ -27,14 +27,11 @@ target
 
 [
     "test -d source/package1",
+    "test -f source/package1/strow.d/config.yml",
     "test -f source/package1/strow.d/pre_uninstall",
     "ls source/package1",
-    "test -e target/nested",
-    "test -d source/package1/nested",
-    "test -d target/nested",
     "ls source/package1/nested",
     "test -e target/nested/package1.conf",
-    "test -d source/package1/nested/package1.conf",
     "cmp target/nested/package1.conf source/package1/nested/package1.conf",
     "rm target/nested/package1.conf",
     "test -d target/nested",

@@ -22,7 +22,7 @@ target
     "test -f source/package/strow.d/pre_install",
     "ls source/package",
     "test -e target/package.conf",
-    "test -d source/package/package.conf",
+    "test -d target",
     "ln -s source/package/package.conf target/package.conf",
     "test -f source/package/strow.d/post_install",
 ]

@@ -12,6 +12,10 @@ impl Filesystem for NoopFilesystem {
         true
     }
 
+    fn is_empty(&self, _path: &Path) -> bool {
+        true
+    }
+
     fn is_file(&self, _path: &Path) -> bool {
         false
     }

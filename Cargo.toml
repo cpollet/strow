@@ -27,3 +27,11 @@ insta = "1.49.0"
 [features]
 default = []
 i_trust_the_code = []
+
+[lints.rust]
+unsafe_code = "forbid"
+#dead_code = "allow"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"

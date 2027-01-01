@@ -1,0 +1,5 @@
+---
+source: src/domain.rs
+expression: "Tree::new(srcdir).walk(srcdir)"
+---
+pkg

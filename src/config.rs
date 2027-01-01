@@ -24,6 +24,8 @@ pub struct Config {
     pub mode: Option<Mode>,
     #[serde(default)]
     pub mode_overrides: Vec<ModeOverride>,
+    // todo rename replate dot
+    pub dotfiles: Option<bool>,
 }
 
 impl Config {
@@ -86,6 +88,7 @@ pub enum Mode {
     Symlink,
     Hardlink,
     Copy,
+    // todo add Move
 }
 
 #[derive(Deserialize, Default, Debug, Clone, Eq, PartialEq)]
@@ -101,6 +104,7 @@ pub struct ConfigBuilder {
     ignores: Vec<String>,
     mode: Option<Mode>,
     mode_overrides: Vec<ModeOverride>,
+    dotfiles: Option<bool>,
 }
 
 #[cfg(test)]
@@ -112,6 +116,7 @@ impl ConfigBuilder {
             env: self.env,
             ignores: self.ignores,
             mode_overrides: self.mode_overrides,
+            dotfiles: self.dotfiles,
         }
     }
 
@@ -127,6 +132,12 @@ impl ConfigBuilder {
     #[must_use]
     pub fn with_mode(mut self, mode: Mode) -> Self {
         self.mode = Some(mode);
+        self
+    }
+
+    #[must_use]
+    pub fn with_dotfiles(mut self) -> Self {
+        self.dotfiles = Some(true);
         self
     }
 
@@ -197,6 +208,13 @@ mod tests {
     use insta::assert_debug_snapshot;
     use std::fs;
     use tempfile::tempdir;
+
+    #[test]
+    fn test_config_builder() {
+        let config1 = Config::default();
+        let config2 = ConfigBuilder::default().build();
+        assert_eq!(config1, config2);
+    }
 
     #[test]
     fn test_load_config() {

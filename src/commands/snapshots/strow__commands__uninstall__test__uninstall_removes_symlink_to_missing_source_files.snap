@@ -23,15 +23,10 @@ target
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
     "test -f source/package/strow.d/pre_uninstall",
     "ls source/package",
-    "test -e target/config",
-    "test -d source/package/config",
-    "test -d target/config",
     "ls source/package/config",
-    "test -d target/config",
-    "ls target/config",
-    "test -f source/package/strow.d/post_uninstall",
     "ls target",
     "test -d target/config",
     "ls target/config",
@@ -44,5 +39,7 @@ target
     "ls -l target/config/package.conf",
     "test -e source/package/config/package.conf",
     "rm target/config/package.conf",
+    "test -d target/config",
     "ls target/config",
+    "test -f source/package/strow.d/post_uninstall",
 ]

@@ -1,3 +1,4 @@
+#[cfg(test)]
 use crate::filesystem::recording::Records;
 use crate::filesystem::{Filesystem, Object};
 use std::path::{Path, PathBuf};
@@ -16,6 +17,10 @@ where
 
     fn is_dir(&self, path: &Path) -> bool {
         self.0.is_dir(path)
+    }
+
+    fn is_empty(&self, path: &Path) -> bool {
+        self.0.is_empty(path)
     }
 
     fn is_file(&self, path: &Path) -> bool {
@@ -71,6 +76,7 @@ where
     }
 }
 
+#[cfg(test)]
 impl<F> Records for ReadonlyFilesystem<F>
 where
     F: Filesystem + Records,

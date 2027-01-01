@@ -5,6 +5,8 @@ expression: "format!(\"{:#?}\", fs.records(\"\"))"
 [
     "test -e path",
     "test -d path",
+    "test -d path",
+    "ls path",
     "test -f path",
     "test -L path",
     "cmp a b",

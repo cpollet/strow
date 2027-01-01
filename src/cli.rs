@@ -29,6 +29,9 @@ pub struct CliArgs {
     #[clap(short, long)]
     pub env: Vec<String>,
 
+    #[clap(long)]
+    pub dotfiles: bool,
+
     /// Creates symlinks (default)
     #[clap(long, conflicts_with_all = &["hardlink", "copy"])]
     pub symlink: bool,
@@ -78,15 +81,11 @@ pub struct List;
 
 #[derive(Debug, Clone, Parser)]
 pub struct Install {
-    #[clap(long)]
-    pub dotfiles: bool,
     pub packages: Vec<Package>,
 }
 
 #[derive(Debug, Clone, Parser)]
 pub struct Reinstall {
-    #[clap(long)]
-    pub dotfiles: bool,
     pub packages: Vec<Package>,
 }
 
@@ -95,14 +94,12 @@ pub struct Uninstall {
     /// Scan target and delete links to file not existing in source anymore
     #[clap(short, long)]
     pub full: bool,
-
     pub packages: Vec<Package>,
 }
 
 #[derive(Debug, Clone, Parser)]
 pub struct Collect {
     pub package: Package,
-
     pub files: Vec<PathBuf>,
 }
 
@@ -126,6 +123,7 @@ mod tests {
             source: None,
             target: None,
             env: vec![],
+            dotfiles: false,
             symlink: false,
             hardlink: false,
             copy: false,
@@ -140,6 +138,7 @@ mod tests {
             source: None,
             target: None,
             env: vec![],
+            dotfiles: false,
             symlink: true,
             hardlink: false,
             copy: false,
@@ -154,6 +153,7 @@ mod tests {
             source: None,
             target: None,
             env: vec![],
+            dotfiles: false,
             symlink: false,
             hardlink: true,
             copy: false,
@@ -168,6 +168,7 @@ mod tests {
             source: None,
             target: None,
             env: vec![],
+            dotfiles: false,
             symlink: false,
             hardlink: false,
             copy: true,

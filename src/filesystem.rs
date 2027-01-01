@@ -3,6 +3,7 @@ pub mod logging;
 pub mod noop;
 pub mod physical;
 pub mod readonly;
+#[cfg(test)]
 pub mod recording;
 
 use regex::Regex;
@@ -51,6 +52,8 @@ pub trait Filesystem {
     fn exists(&self, path: &Path) -> bool;
 
     fn is_dir(&self, path: &Path) -> bool;
+
+    fn is_empty(&self, path: &Path) -> bool;
 
     fn is_file(&self, path: &Path) -> bool;
 

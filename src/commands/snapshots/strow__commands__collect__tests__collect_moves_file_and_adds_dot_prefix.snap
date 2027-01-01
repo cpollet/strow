@@ -1,0 +1,28 @@
+---
+source: src/commands/collect.rs
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+source
+target
+ .package.conf : "package.conf content"
+
+source
+ package
+  dot-package.conf : "package.conf content"
+target
+ .package.conf -> /source/package/dot-package.conf
+
+[
+    "mkdir -p source/package",
+    "test -e target/.package.conf",
+    "test -e source/package/.package.conf",
+    "mv target/.package.conf source/package/dot-package.conf",
+    "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
+    "test -f source/package/strow.d/pre_install",
+    "ls source/package",
+    "test -e target/.package.conf",
+    "test -d target",
+    "ln -s source/package/dot-package.conf target/.package.conf",
+    "test -f source/package/strow.d/post_install",
+]

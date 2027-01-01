@@ -15,6 +15,10 @@ impl Filesystem for PhysicalFilesystem {
         path.is_dir() && !path.is_symlink()
     }
 
+    fn is_empty(&self, path: &Path) -> bool {
+        self.is_dir(path) && self.read_dir(path).is_ok_and(|d| d.is_empty())
+    }
+
     fn is_file(&self, path: &Path) -> bool {
         path.is_file() && !path.is_symlink()
     }
@@ -104,7 +108,7 @@ impl Filesystem for PhysicalFilesystem {
     }
 
     fn remove_dir(&mut self, path: &Path) -> anyhow::Result<()> {
-        Ok(fs::remove_dir_all(path)?)
+        Ok(fs::remove_dir(path)?)
     }
 
     fn rename(&mut self, from: &Path, to: &Path) -> anyhow::Result<()> {

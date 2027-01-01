@@ -26,7 +26,7 @@ target
     "test -f source/package/strow.d/pre_install",
     "ls source/package",
     "test -e target/env",
-    "test -d source/package/env",
+    "test -d target",
     "ln -s source/package/env target/env",
     "test -f source/package/strow.d/post_install",
 ]

@@ -6,13 +6,13 @@ use crate::config::Config;
 impl Command for Reinstall {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
         Uninstall {
+            // todo think about the `force` flag
             full: true,
             packages: self.packages.clone(),
         }
         .execute(env, config)?;
 
         Install {
-            dotfiles: self.dotfiles,
             packages: self.packages,
         }
         .execute(env, config)
@@ -23,24 +23,25 @@ impl Command for Reinstall {
 mod test {
     use super::*;
     use crate::cli::Install;
-    use crate::commands::tests::{Tree, create_dirs, create_file};
     use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
+    use crate::tests_helpers::{Dirs, Tree};
     use insta::assert_snapshot;
     use std::fs;
 
     #[test]
     fn test_reinstall() {
-        let root = create_dirs();
+        let root = Dirs::new();
 
-        create_file(&root.source, "package/config/package.conf", "file content").unwrap();
-        create_file(&root.source, "package/config/kept.conf", "file content").unwrap();
+        root.create_source_file("package/config/package.conf", "file content")
+            .unwrap();
+        root.create_source_file("package/config/kept.conf", "file content")
+            .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
-            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
@@ -53,7 +54,6 @@ mod test {
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Reinstall {
-            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())

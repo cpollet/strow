@@ -1,0 +1,18 @@
+---
+source: src/domain.rs
+expression: files
+---
+FileSet(
+    [
+        File {
+            source: "package/root-file",
+            target: "root-file",
+            mode: Symlink,
+        },
+        File {
+            source: "package/dir/dir-file",
+            target: "dir/dir-file",
+            mode: Symlink,
+        },
+    ],
+)

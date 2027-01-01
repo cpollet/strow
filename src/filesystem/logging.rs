@@ -1,23 +1,20 @@
 use crate::filesystem::{Filesystem, Object};
-use std::io::{Stderr, Stdout, Write, stderr, stdout};
+use std::io::{Stdout, Write, stdout};
 use std::path::{Path, PathBuf};
 
-pub struct LoggingFilesystem<F, O, E>
+pub struct LoggingFilesystem<F, O>
 where
     F: Filesystem,
     O: Write,
-    E: Write,
 {
     inner: F,
     stdout: O,
-    stderr: E,
 }
 
-impl<F, O, E> Filesystem for LoggingFilesystem<F, O, E>
+impl<F, O> Filesystem for LoggingFilesystem<F, O>
 where
     F: Filesystem,
     O: Write,
-    E: Write,
 {
     fn exists(&self, path: &Path) -> bool {
         self.inner.exists(path)
@@ -25,6 +22,10 @@ where
 
     fn is_dir(&self, path: &Path) -> bool {
         self.inner.is_dir(path)
+    }
+
+    fn is_empty(&self, path: &Path) -> bool {
+        self.inner.is_empty(path)
     }
 
     fn is_file(&self, path: &Path) -> bool {
@@ -107,7 +108,7 @@ where
     }
 }
 
-impl<F> From<F> for LoggingFilesystem<F, Stdout, Stderr>
+impl<F> From<F> for LoggingFilesystem<F, Stdout>
 where
     F: Filesystem,
 {
@@ -115,7 +116,6 @@ where
         Self {
             inner: value,
             stdout: stdout(),
-            stderr: stderr(),
         }
     }
 }
@@ -131,7 +131,6 @@ mod tests {
         let fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.exists(Path::new("/path/to/something"));
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
@@ -142,9 +141,18 @@ mod tests {
         let fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.is_dir(Path::new("/path/to/something"));
+        assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
+    }
+
+    #[test]
+    fn test_is_empty() {
+        let fs = LoggingFilesystem {
+            inner: NoopFilesystem,
+            stdout: Vec::new(),
+        };
+        fs.is_empty(Path::new("/path/to/something"));
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
     }
 
@@ -153,7 +161,6 @@ mod tests {
         let fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.read_dir(Path::new("/path/to/something")).unwrap();
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
@@ -164,7 +171,6 @@ mod tests {
         let fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.read_link(Path::new("/path/to/something")).unwrap();
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
@@ -175,7 +181,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.create_dir(Path::new("/path/to/something")).unwrap();
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
@@ -186,7 +191,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.create_symlink(
             Path::new("/path/to/something1"),
@@ -201,7 +205,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.create_hardlink(
             Path::new("/path/to/something1"),
@@ -216,7 +219,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.copy_file(
             Path::new("/path/to/something1"),
@@ -231,7 +233,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.remove_file(Path::new("/path/to/something")).unwrap();
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
@@ -242,7 +243,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.remove_dir(Path::new("/path/to/something")).unwrap();
         assert_snapshot!(str::from_utf8(fs.stdout.as_slice()).unwrap());
@@ -253,7 +253,6 @@ mod tests {
         let mut fs = LoggingFilesystem {
             inner: NoopFilesystem,
             stdout: Vec::new(),
-            stderr: Vec::new(),
         };
         fs.rename(
             Path::new("/path/to/something1"),

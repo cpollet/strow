@@ -30,16 +30,17 @@ impl Command for List {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::tests::{create_dirs, create_file};
     use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
+    use crate::tests_helpers::Dirs;
     use insta::assert_snapshot;
 
     #[test]
     fn test_success() {
-        let root = create_dirs();
-        create_file(&root.source, "package/file.conf", "file content").unwrap();
+        let root = Dirs::new();
+        root.create_source_file("package/file.conf", "file content")
+            .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();

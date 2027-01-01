@@ -1,0 +1,39 @@
+---
+source: src/commands/uninstall.rs
+expression: "format!(\"{before}\\n{after}\\n{:#?}\",\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+source
+ package
+  nested1
+   nested2
+    package.conf : "file content"
+target
+ nested1
+  nested2
+   package.conf -> /source/package/nested1/nested2/package.conf
+
+source
+ package
+  nested1
+   nested2
+    package.conf : "file content"
+target
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
+    "test -f source/package/strow.d/pre_uninstall",
+    "ls source/package",
+    "ls source/package/nested1",
+    "ls source/package/nested1/nested2",
+    "test -e target/nested1/nested2/package.conf",
+    "cmp target/nested1/nested2/package.conf source/package/nested1/nested2/package.conf",
+    "rm target/nested1/nested2/package.conf",
+    "test -d target/nested1/nested2",
+    "ls target/nested1/nested2",
+    "rmdir target/nested1/nested2",
+    "test -d target/nested1",
+    "ls target/nested1",
+    "rmdir target/nested1",
+    "test -f source/package/strow.d/post_uninstall",
+]

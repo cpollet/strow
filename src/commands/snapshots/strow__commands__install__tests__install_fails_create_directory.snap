@@ -1,0 +1,31 @@
+---
+source: src/commands/install.rs
+expression: "format!\n(\"{}\\n{:#?}\", Tree :: new(root.root.path()).walk(root.root.path()),\nfs.records(root.root.path().canonicalize().unwrap()),)"
+---
+source
+ package
+  dir
+   package.conf : "package.conf contents"
+target
+ dir : "existing file"
+
+[
+    "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
+    "test -f source/package/strow.d/pre_install",
+    "ls source/package",
+    "ls source/package/dir",
+    "test -e target/dir/package.conf",
+    "test -d target/dir",
+    "mkdir -p target/dir",
+    "test -f source/package/strow.d/post_install",
+    "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
+    "test -f source/package/strow.d/pre_install",
+    "ls source/package",
+    "ls source/package/dir",
+    "test -e target/dir/package.conf",
+    "test -d target/dir",
+    "mkdir -p target/dir",
+    "test -f source/package/strow.d/post_install",
+]

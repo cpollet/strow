@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-#![warn(clippy::pedantic)]
 extern crate core;
 
 use crate::cli::{CliArgs, Commands};
@@ -19,6 +17,8 @@ pub mod config;
 mod domain;
 pub mod env;
 mod filesystem;
+#[cfg(test)]
+mod tests_helpers;
 
 fn main() {
     let cli_args = cli::parse_args();
@@ -122,6 +122,9 @@ fn read_config(cli_args: &CliArgs) -> Option<Config> {
         .map(|mut config| {
             if let Some(mode) = cli_args.mode() {
                 let _ = config.mode.insert(mode);
+            }
+            if cli_args.dotfiles {
+                let _ = config.dotfiles.insert(true);
             }
             config
         })

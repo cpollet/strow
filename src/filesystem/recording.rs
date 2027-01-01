@@ -188,6 +188,10 @@ where
         self.inner.is_dir(path)
     }
 
+    fn is_empty(&self, path: &Path) -> bool {
+        self.is_dir(path) && self.read_dir(path).is_ok_and(|d| d.is_empty())
+    }
+
     fn is_file(&self, path: &Path) -> bool {
         self.records
             .borrow_mut()
@@ -323,6 +327,7 @@ mod tests {
 
         fs.exists(Path::new("path"));
         fs.is_dir(Path::new("path"));
+        fs.is_empty(Path::new("path"));
         fs.is_file(Path::new("path"));
         fs.is_symlink(Path::new("path"));
         fs.are_same(Path::new("a"), Path::new("b"));

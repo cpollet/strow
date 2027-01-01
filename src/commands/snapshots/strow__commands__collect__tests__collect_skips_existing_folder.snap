@@ -25,12 +25,8 @@ target
     "test -f source/package/strow.d/config.yml",
     "test -f source/package/strow.d/pre_install",
     "ls source/package",
-    "test -e target/p",
-    "test -d source/package/p",
-    "test -d target/p",
     "ls source/package/p",
     "test -e target/p/package.conf",
-    "test -d source/package/p/package.conf",
     "cmp target/p/package.conf source/package/p/package.conf",
     "test -f source/package/strow.d/post_install",
 ]

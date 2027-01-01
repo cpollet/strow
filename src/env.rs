@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use std::{env, fmt};
 
 pub struct Env<'fs, 'cli> {
+    // todo: rename `source`
     pub strow_home: PathBuf,
+    // todo: rename `target`
     pub home: PathBuf,
     pub fs: &'fs mut dyn Filesystem,
     pub cli_env: Vec<(&'cli str, &'cli str)>,
@@ -56,6 +58,7 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
 
     pub(crate) fn hooks_exec_env(&self, config: &Config) -> Vec<(OsString, OsString)> {
         let mut env = HashMap::<OsString, OsString>::from_iter([
+            // todo rename to `STROW_SOURCE`
             ("STROW_HOME".into(), self.strow_home.as_os_str().into()),
             ("STROW_TARGET".into(), self.home.as_os_str().into()),
             (
@@ -100,6 +103,7 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
 impl Debug for Env<'_, '_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         #[derive(Debug)]
+        #[allow(unused)]
         struct EnvDebug<'a> {
             pub strow_home: &'a Path,
             pub home: &'a Path,

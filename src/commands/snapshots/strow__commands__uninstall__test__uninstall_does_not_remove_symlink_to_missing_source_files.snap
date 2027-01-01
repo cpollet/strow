@@ -14,6 +14,7 @@ target
 
 [
     "test -d source/package",
+    "test -f source/package/strow.d/config.yml",
     "test -f source/package/strow.d/pre_uninstall",
     "ls source/package",
     "test -f source/package/strow.d/post_uninstall",

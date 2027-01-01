@@ -23,27 +23,27 @@ impl Check {
             .read_dir(target)
             .with_context(|| format!("Failed to read target {}", target.display()))?
         {
-            let target = entry.path();
+            let target = entry.into_path_buf();
 
-            if fs.is_dir(target) {
-                if let Err(e) = self.check_dir(source, target, fs) {
+            if fs.is_dir(&target) {
+                if let Err(e) = self.check_dir(source, &target, fs) {
                     eprintln!("Could not check directory {}: {}", target.display(), e);
                 }
-            } else if fs.is_symlink(target) {
-                match fs.read_link(target) {
+            } else if fs.is_symlink(&target) {
+                match fs.read_link(&target) {
                     Ok(link) => {
                         if link.starts_with(source) && !fs.exists(&link) {
                             println!("{} -> {} is invalid", target.display(), link.display());
 
                             if self.clean
-                                && let Err(e) = fs.remove_file(target)
+                                && let Err(e) = fs.remove_file(&target)
                             {
                                 eprintln!("Failed to remove {}: {}", target.display(), e);
                             }
                         }
                     }
-                    Err(err) => {
-                        eprintln!("Could not read link for {}: {}", target.display(), err);
+                    Err(e) => {
+                        eprintln!("Could not read link for {}: {}", target.display(), e);
                     }
                 }
             }
@@ -51,18 +51,11 @@ impl Check {
             //  else if fs.is_file(target) {
             //  }
 
-            if self.clean && fs.is_dir(target) {
-                let is_empty = match fs.read_dir(target) {
-                    Ok(content) => content.is_empty(),
-                    Err(err) => {
-                        eprintln!("Could not read {}: {}", target.display(), err);
-                        false
-                    }
-                };
-
-                if is_empty && let Err(e) = fs.remove_dir(target) {
-                    eprintln!("Failed to remove {}: {e}", target.display());
-                }
+            if self.clean
+                && fs.is_empty(&target)
+                && let Err(e) = fs.remove_dir(&target)
+            {
+                eprintln!("Failed to remove {}: {e}", target.display());
             }
         }
 
@@ -74,27 +67,24 @@ impl Check {
 mod tests {
     use super::*;
     use crate::cli::Install;
-    use crate::commands::tests::{Dirs, Tree, assert_result, create_dirs, create_file};
+    use crate::commands::tests::assert_result;
     use crate::env;
     use crate::filesystem::physical::PhysicalFilesystem;
     use crate::filesystem::recording::{RecordingFilesystem, Records};
+    use crate::tests_helpers::Dirs;
+    use crate::tests_helpers::Tree;
     use insta::assert_snapshot;
     use std::fs;
 
     fn setup() -> Dirs {
-        let root = create_dirs();
+        let root = Dirs::new();
 
-        create_file(
-            &root.source,
-            "package/.config/package.conf",
-            "package.conf content",
-        )
-        .unwrap();
+        root.create_source_file("package/.config/package.conf", "package.conf content")
+            .unwrap();
 
         let mut fs = RecordingFilesystem::from(PhysicalFilesystem);
         let mut env = env::EnvBuilder::new(&mut fs, &root.source, &root.target).build();
         Install {
-            dotfiles: false,
             packages: vec!["package".into()],
         }
         .execute(&mut env, &Config::default())
