@@ -7,7 +7,7 @@ use std::collections::HashSet;
 
 impl Command for Install {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        for package in resolve_packages(&self.packages, &env.strow_home, env.fs)? {
+        for package in resolve_packages(&self.packages, &env.source, env.fs)? {
             println!(
                 "Installing {package_name}...",
                 package_name = package.name()
@@ -277,6 +277,7 @@ mod tests {
             .add_cli_env("platform", "platform")
             .add_cli_env("distro", "distro")
             .add_cli_env("hostname", "hostname")
+            .add_cli_env("source", "source")
             .add_cli_env("target", "target")
             .add_cli_env("home", "home")
             .build();
@@ -345,6 +346,7 @@ mod tests {
             .add_cli_env("platform", "platform")
             .add_cli_env("distro", "distro")
             .add_cli_env("hostname", "hostname")
+            .add_cli_env("source", "source")
             .add_cli_env("target", "target")
             .add_cli_env("home", "home")
             .build();

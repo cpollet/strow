@@ -15,6 +15,7 @@ STROW_DISTRO=distro
 STROW_HOME=home
 STROW_HOSTNAME=hostname
 STROW_PLATFORM=platform
+STROW_SOURCE=source
 STROW_TARGET=target
 "
 target

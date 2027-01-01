@@ -11,8 +11,8 @@ echo 'main.lua'> playground/dotfiles/nvim/.config/nvim/lua/main.lua
 mkdir -p playground/dotfiles/strow/.config/strow
 echo "
 env:
-  strow_home: playground/dotfiles
-  home: playground/home
+  source: playground/dotfiles
+  target: playground/home
   cfg_custom: \"from config file\"
 ignores:
   - .*\.tmpl
@@ -34,7 +34,7 @@ mkdir -p playground/dotfiles/tmux/strow.d
 echo "
 HOME               | \$HOME
 USER               | \$USER
-STROW_HOME         | \$STROW_HOME
+STROW_SOURCE       | \$STROW_SOURCE
 STROW_TARGET       | \$STROW_TARGET
 STROW_HOSTNAME     | \$STROW_HOSTNAME
 STROW_PLATFORM     | \$STROW_PLATFORM

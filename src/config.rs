@@ -31,11 +31,11 @@ pub struct Config {
 impl Config {
     #[must_use]
     pub fn merge_into(mut self, other: &Self) -> Self {
-        if self.env.home.is_some() {
-            eprintln!("WARNING: cannot override env.home, ignoring");
+        if self.env.target.is_some() {
+            eprintln!("WARNING: cannot override env.strow_target, ignoring");
         }
-        if self.env.strow_home.is_some() {
-            eprintln!("WARNING: cannot override env.strow_home, ignoring");
+        if self.env.source.is_some() {
+            eprintln!("WARNING: cannot override env.strow_source, ignoring");
         }
 
         let mut ignores = Vec::with_capacity(self.ignores.len() + other.ignores.len());
@@ -64,8 +64,8 @@ impl Config {
         }
 
         self.env = Env {
-            strow_home: other.env.strow_home.clone(),
-            home: other.env.home.clone(),
+            source: other.env.source.clone(),
+            target: other.env.target.clone(),
             other: final_map,
         };
 
@@ -75,8 +75,8 @@ impl Config {
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct Env {
-    pub strow_home: Option<String>,
-    pub home: Option<String>,
+    pub source: Option<String>,
+    pub target: Option<String>,
     #[serde(flatten)]
     pub other: HashMap<String, String>,
 }
@@ -160,8 +160,8 @@ impl ConfigBuilder {
 #[cfg(test)]
 #[derive(Default, Debug)]
 pub struct EnvBuilder {
-    strow_home: Option<String>,
-    home: Option<String>,
+    source: Option<String>,
+    target: Option<String>,
     other: HashMap<String, String>,
 }
 
@@ -174,22 +174,22 @@ impl EnvBuilder {
     }
 
     #[must_use]
-    pub fn with_home(mut self, home: &str) -> Self {
-        self.home = Some(home.to_owned());
+    pub fn with_target(mut self, target: &str) -> Self {
+        self.target = Some(target.to_owned());
         self
     }
 
     #[must_use]
-    pub fn with_strow_home(mut self, strow_home: &str) -> Self {
-        self.strow_home = Some(strow_home.to_owned());
+    pub fn with_source(mut self, source: &str) -> Self {
+        self.source = Some(source.to_owned());
         self
     }
 
     #[must_use]
     pub fn build(self) -> Env {
         Env {
-            strow_home: self.strow_home,
-            home: self.home,
+            source: self.source,
+            target: self.target,
             other: self.other,
         }
     }
@@ -224,8 +224,8 @@ mod tests {
             &file,
             r#"
 env:
-  strow_home: playground/dotfiles
-  home: playground/home
+  source: playground/source
+  target: playground/target
   cfg_custom: "from config file"
 ignores:
   - .*\.tmpl
@@ -249,8 +249,8 @@ mode_overrides:
         let c1 = ConfigBuilder::default()
             .with_env(
                 EnvBuilder::default()
-                    .with_strow_home("strow_home")
-                    .with_home("home")
+                    .with_source("source")
+                    .with_target("target")
                     .add_env("c1_name", "c1_val")
                     .add_env("name", "val"),
             )
@@ -277,8 +277,8 @@ mode_overrides:
             ConfigBuilder::default()
                 .with_env(
                     EnvBuilder::default()
-                        .with_strow_home("strow_home")
-                        .with_home("home")
+                        .with_source("source")
+                        .with_target("target")
                         .add_env("c1_name", "c1_val")
                         .add_env("c2_name", "c2_val")
                         .add_env("name", "new_val")

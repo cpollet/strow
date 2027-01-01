@@ -4,11 +4,11 @@ expression: load_config(&file).unwrap()
 ---
 Config {
     env: Env {
-        strow_home: Some(
-            "playground/dotfiles",
+        source: Some(
+            "playground/source",
         ),
-        home: Some(
-            "playground/home",
+        target: Some(
+            "playground/target",
         ),
         other: {
             "cfg_custom": "from config file",

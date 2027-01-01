@@ -13,10 +13,9 @@ use std::{io, process, slice, vec};
 
 #[derive(Debug, Eq, PartialEq)]
 pub struct ResolvedPackage<'p> {
-    /// The directory where the package directory lies (`STROW_HOME`)
-    /// todo: rename `STROW_HOME` to `STROW_SOURCE`
+    /// The directory where the package directory lies (`STROW_SOURCE`)
     source: &'p Path,
-    /// The full path to the package directory (`STROW_HOME/package`)
+    /// The full path to the package directory (`STROW_SOURCE/package`)
     pub path: PathBuf,
 }
 
@@ -59,7 +58,7 @@ impl ResolvedPackage<'_> {
             let mut command = process::Command::new(&path);
             command
                 .current_dir(&self.path)
-                .arg(&env.home)
+                .arg(&env.target)
                 .envs(env.hooks_exec_env(config));
             Some(Command { command, path })
         } else {
@@ -117,13 +116,13 @@ impl ResolvedPackage<'_> {
                             };
 
                             let file = File {
-                                target: env.home.join(relative_path),
+                                target: env.target.join(relative_path),
                                 source: file,
                                 mode,
                             };
 
                             let file = if config.dotfiles.unwrap_or_default() {
-                                file.replace_dot_prefix(&env.home)
+                                file.replace_dot_prefix(&env.target)
                             } else {
                                 file
                             };
@@ -138,7 +137,7 @@ impl ResolvedPackage<'_> {
         Ok(FileSet(files))
     }
 
-    fn build_ignore_list(&self, strow_home: &Path, config: &Config) -> Vec<Regex> {
+    fn build_ignore_list(&self, strow_source: &Path, config: &Config) -> Vec<Regex> {
         config
             .ignores
             .iter()
@@ -156,13 +155,13 @@ impl ResolvedPackage<'_> {
                 {
                     (line, true) => format!(
                         "^{}/{}/{}",
-                        regex::escape(strow_home.display().to_string().as_str()),
+                        regex::escape(strow_source.display().to_string().as_str()),
                         regex::escape(self.name()),
                         line
                     ),
                     (line, false) => format!(
                         "^{}/{}/(.*/)*{}",
-                        regex::escape(strow_home.display().to_string().as_str()),
+                        regex::escape(strow_source.display().to_string().as_str()),
                         regex::escape(self.name()),
                         line
                     ),
@@ -176,7 +175,7 @@ impl ResolvedPackage<'_> {
             .collect::<Vec<_>>()
     }
 
-    fn build_overrides(&self, strow_home: &Path, config: &Config) -> Vec<(Mode, Regex)> {
+    fn build_overrides(&self, strow_source: &Path, config: &Config) -> Vec<(Mode, Regex)> {
         config
             .mode_overrides
             .iter()
@@ -190,7 +189,7 @@ impl ResolvedPackage<'_> {
                         o.mode,
                         format!(
                             "^{}/{}/{}",
-                            regex::escape(strow_home.display().to_string().as_str()),
+                            regex::escape(strow_source.display().to_string().as_str()),
                             regex::escape(self.name()),
                             line
                         ),
@@ -199,7 +198,7 @@ impl ResolvedPackage<'_> {
                         o.mode,
                         format!(
                             "^{}/{}/(.*/)*{}",
-                            regex::escape(strow_home.display().to_string().as_str()),
+                            regex::escape(strow_source.display().to_string().as_str()),
                             regex::escape(self.name()),
                             line
                         ),
@@ -701,7 +700,7 @@ mod tests {
         assert_eq!(hook.command.get_args().len(), 1);
         assert_eq!(
             hook.command.get_args().next().unwrap(),
-            env.home.as_os_str()
+            env.target.as_os_str()
         );
         let cmd_env = hook
             .command
@@ -742,7 +741,7 @@ mod tests {
         assert_eq!(hook.command.get_args().len(), 1);
         assert_eq!(
             hook.command.get_args().next().unwrap(),
-            env.home.as_os_str()
+            env.target.as_os_str()
         );
         let cmd_env = hook
             .command
@@ -783,7 +782,7 @@ mod tests {
         assert_eq!(hook.command.get_args().len(), 1);
         assert_eq!(
             hook.command.get_args().next().unwrap(),
-            env.home.as_os_str()
+            env.target.as_os_str()
         );
         let cmd_env = hook
             .command
@@ -824,7 +823,7 @@ mod tests {
         assert_eq!(hook.command.get_args().len(), 1);
         assert_eq!(
             hook.command.get_args().next().unwrap(),
-            env.home.as_os_str()
+            env.target.as_os_str()
         );
         let cmd_env = hook
             .command

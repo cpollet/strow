@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 impl Command for Uninstall {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let resolved_packages = resolve_packages(&self.packages, &env.strow_home, env.fs)?;
+        let resolved_packages = resolve_packages(&self.packages, &env.source, env.fs)?;
         for package in &resolved_packages {
             println!(
                 "Uninstalling {package_name}...",
@@ -89,7 +89,7 @@ impl Command for Uninstall {
             }
 
             let more_directories = if self.full {
-                Self::uninstall_full(&env.strow_home, &env.home, &resolved_packages, env.fs)
+                Self::uninstall_full(&env.source, &env.target, &resolved_packages, env.fs)
                     .inspect_err(|e| {
                         eprintln!("Could not fully uninstall: {e}");
                     })
@@ -101,7 +101,7 @@ impl Command for Uninstall {
 
             directories.extend(more_directories.iter().filter_map(|f| f.parent()));
 
-            Self::cleanup_empty_dirs(VecDeque::from_iter(directories), &env.home, env.fs);
+            Self::cleanup_empty_dirs(VecDeque::from_iter(directories), &env.target, env.fs);
 
             if let Some(mut command) = package.post_uninstall(env, &config) {
                 println!("execute {command}");
@@ -407,6 +407,7 @@ mod test {
             .add_cli_env("platform", "platform")
             .add_cli_env("distro", "distro")
             .add_cli_env("hostname", "hostname")
+            .add_cli_env("source", "source")
             .add_cli_env("target", "target")
             .add_cli_env("home", "home")
             .build();
@@ -500,6 +501,7 @@ mod test {
             .add_cli_env("platform", "platform")
             .add_cli_env("distro", "distro")
             .add_cli_env("hostname", "hostname")
+            .add_cli_env("source", "source")
             .add_cli_env("target", "target")
             .add_cli_env("home", "home")
             .build();

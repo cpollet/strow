@@ -66,7 +66,7 @@ searched in any of the following location (the first one found is used):
 The general structure is as follows:
 ```yml
 env:
-  strow_home: playground/dotfiles # same as `-s playground/dotfiles` cli argument
+  source: playground/dotfiles # same as `-s playground/dotfiles` cli argument
   home: playground/home           # same as `-t playground/home` cli argument
   # environment variables, see 'Hooks' section
   name: value                     # same as -e name=value` cli argument
@@ -84,7 +84,7 @@ Additionally, configuration can be extended at the package level. This is done b
 `strow.d` directory at the root of packages.
 
 The root config and the package config are merges as such:
- - `env.strow_home` and `env.home` are taken from the root config; setting them in the package config is an error;
+ - `env.strow_source` and `env.source` are taken from the root config; setting them in the package config is an error;
  - `env.*` are appended to the root config, identical keys overrides the root config ones;
  - `ignores` elements are appended
  - `mode` overrides the root config `mode`
@@ -148,8 +148,8 @@ If present and executable, the following files are executed as part of the `inst
 
 When executed, the working directory fo the hook is set to the package root directory (`package/`), and the following
 environment variables are set automatically:
- * `STROW_HOME` the source directory
- * `STROW_TARGET` the directory where the symlinks will be created
+ * `STROW_SOURCE` the source directory, i.e. where the symlinks will point to
+ * `STROW_TARGET` the target directory, i.e. where the symlinks will be created
  * `STROW_HOSTNAME`
  * `STROW_PLATFORM`
  * `STROW_DISTRO`

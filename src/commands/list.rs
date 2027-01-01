@@ -8,7 +8,7 @@ impl Command for List {
     fn execute(self, env: &mut Env, _config: &Config) -> anyhow::Result<()> {
         let mut paths = env
             .fs
-            .read_dir(&env.strow_home)?
+            .read_dir(&env.source)?
             .into_iter()
             .map(Object::into_path_buf)
             .collect::<Vec<_>>();

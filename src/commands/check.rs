@@ -8,7 +8,7 @@ use std::path::Path;
 
 impl Command for Check {
     fn execute(self, env: &mut Env, _config: &Config) -> anyhow::Result<()> {
-        self.check_dir(&env.strow_home, &env.home, env.fs)
+        self.check_dir(&env.source, &env.target, env.fs)
     }
 }
 

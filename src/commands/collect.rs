@@ -6,10 +6,10 @@ use crate::domain::File;
 
 impl Command for Collect {
     fn execute(self, env: &mut Env, config: &Config) -> anyhow::Result<()> {
-        let package_dir = self.package.ensure_dir(&env.strow_home, env.fs)?;
+        let package_dir = self.package.ensure_dir(&env.source, env.fs)?;
 
         for file in &self.files {
-            let from = env.home.join(file);
+            let from = env.target.join(file);
             let to = package_dir.join(file);
 
             let mut can_move = true;

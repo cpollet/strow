@@ -8,10 +8,8 @@ use std::path::{Path, PathBuf};
 use std::{env, fmt};
 
 pub struct Env<'fs, 'cli> {
-    // todo: rename `source`
-    pub strow_home: PathBuf,
-    // todo: rename `target`
-    pub home: PathBuf,
+    pub source: PathBuf,
+    pub target: PathBuf,
     pub fs: &'fs mut dyn Filesystem,
     pub cli_env: Vec<(&'cli str, &'cli str)>,
 }
@@ -24,15 +22,15 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
         target: Option<PathBuf>,
         env: &'cli [String],
     ) -> anyhow::Result<Self> {
-        let strow_home = source
-            .or_else(|| config.env.strow_home.as_ref().map(PathBuf::from))
-            .or_else(|| env::var("STROW_HOME").ok().map(PathBuf::from))
+        let source = source
+            .or_else(|| config.env.source.as_ref().map(PathBuf::from))
+            .or_else(|| env::var("STROW_SOURCE").ok().map(PathBuf::from))
             .or_else(|| env::current_dir().ok())
             .and_then(|s| s.canonicalize().ok())
             .ok_or(anyhow!("Could not determine source directory."))?;
 
-        let home = target
-            .or_else(|| config.env.home.as_ref().map(PathBuf::from))
+        let target = target
+            .or_else(|| config.env.target.as_ref().map(PathBuf::from))
             .or_else(|| env::var("STROW_TARGET").ok().map(PathBuf::from))
             .or_else(env::home_dir)
             .and_then(|s| s.canonicalize().ok())
@@ -49,8 +47,8 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
             .collect::<Vec<(&str, &str)>>();
 
         Ok(Self {
-            strow_home,
-            home,
+            source,
+            target,
             fs,
             cli_env,
         })
@@ -58,9 +56,8 @@ impl<'fs, 'cli> Env<'fs, 'cli> {
 
     pub(crate) fn hooks_exec_env(&self, config: &Config) -> Vec<(OsString, OsString)> {
         let mut env = HashMap::<OsString, OsString>::from_iter([
-            // todo rename to `STROW_SOURCE`
-            ("STROW_HOME".into(), self.strow_home.as_os_str().into()),
-            ("STROW_TARGET".into(), self.home.as_os_str().into()),
+            ("STROW_SOURCE".into(), self.source.as_os_str().into()),
+            ("STROW_TARGET".into(), self.target.as_os_str().into()),
             (
                 "STROW_HOSTNAME".into(),
                 whoami::hostname().expect("hostname is ASCII").into(),
@@ -105,14 +102,14 @@ impl Debug for Env<'_, '_> {
         #[derive(Debug)]
         #[allow(unused)]
         struct EnvDebug<'a> {
-            pub strow_home: &'a Path,
-            pub home: &'a Path,
+            pub source: &'a Path,
+            pub target: &'a Path,
             pub cli_env: &'a [(&'a str, &'a str)],
         }
         fmt::Debug::fmt(
             &EnvDebug {
-                strow_home: &self.strow_home,
-                home: &self.home,
+                source: &self.source,
+                target: &self.target,
                 cli_env: &self.cli_env,
             },
             f,
@@ -122,18 +119,18 @@ impl Debug for Env<'_, '_> {
 
 #[cfg(test)]
 pub struct EnvBuilder<'fs, 'cli> {
-    strow_home: PathBuf,
-    home: PathBuf,
+    source: PathBuf,
+    target: PathBuf,
     fs: &'fs mut dyn Filesystem,
     cli_env: Vec<(&'cli str, &'cli str)>,
 }
 
 #[cfg(test)]
 impl<'fs, 'cli> EnvBuilder<'fs, 'cli> {
-    pub fn new(fs: &'fs mut dyn Filesystem, strow_home: &Path, home: &Path) -> Self {
+    pub fn new(fs: &'fs mut dyn Filesystem, source: &Path, target: &Path) -> Self {
         Self {
-            strow_home: strow_home.into(),
-            home: home.into(),
+            source: source.into(),
+            target: target.into(),
             fs,
             cli_env: Vec::new(),
         }
@@ -148,8 +145,8 @@ impl<'fs, 'cli> EnvBuilder<'fs, 'cli> {
     #[must_use]
     pub fn build(self) -> Env<'fs, 'cli> {
         Env {
-            strow_home: self.strow_home,
-            home: self.home,
+            source: self.source,
+            target: self.target,
             fs: self.fs,
             cli_env: self.cli_env,
         }
@@ -177,8 +174,8 @@ mod tests {
             &[],
         )
         .unwrap();
-        assert_eq!(env.strow_home, source.path().canonicalize().unwrap());
-        assert_eq!(env.home, target.path().canonicalize().unwrap());
+        assert_eq!(env.source, source.path().canonicalize().unwrap());
+        assert_eq!(env.target, target.path().canonicalize().unwrap());
     }
 
     #[test]
@@ -188,9 +185,9 @@ mod tests {
 
         let env = Env::new(&mut fs, &config, None, None, &[]).unwrap();
         assert_eq!(
-            env.strow_home,
+            env.source,
             env::current_dir().unwrap().canonicalize().unwrap()
         );
-        assert_eq!(env.home, env::home_dir().unwrap().canonicalize().unwrap());
+        assert_eq!(env.target, env::home_dir().unwrap().canonicalize().unwrap());
     }
 }

@@ -66,7 +66,7 @@ pub enum Commands {
     List(List),
     /// Install packages
     Install(Install),
-    /// Reinstall packages, i.e. executes a `delete -f` followed by an `install`
+    /// Reinstall packages, i.e. executes a `delete --full` followed by an `install`
     Reinstall(Reinstall),
     /// Uninstall packages
     Uninstall(Uninstall),
